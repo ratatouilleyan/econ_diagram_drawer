@@ -565,7 +565,7 @@ const IC={
   pan:'<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1-5.5-3.5L4 13.5a1.5 1.5 0 0 1 2.5-1.5L8 14"/>'
 };
 const TOOLS=[['select','V','Select / move'],['marquee','M','Box select'],['line','L','Line'],['arrow','A','Arrow'],['curve','C','Curve'],['point','P','Point'],['text','T','Text'],['area','F','Shaded area'],['erase','E','Eraser'],['pan','H','Pan']];
-const HINT={select:'Drag to move · drag handles to reshape · Shift-click to multi-select · Alt-drag = no snap · Space+drag = pan',marquee:'Drag a box to select several objects',line:'Drag to draw a line, or click twice (start, end)',arrow:'Drag to draw an arrow',curve:'Drag to draw a curve, then drag the round control point to bend it',point:'Click to place a point; it snaps to intersections and lines',text:'Click to place text; P_1 = subscript, x^2 = superscript',area:'Click each corner (snaps to intersections); click the first point, double-click or press Enter to finish',erase:'Click or drag across objects to delete them',pan:'Drag to pan · Ctrl/⌘ + scroll to zoom'};
+const HINT={select:'Double-click to edit · drag to move · drag handles to reshape · Shift-click to multi-select · Alt-drag = no snap · Space+drag = pan',marquee:'Drag a box to select several objects',line:'Drag to draw a line, or click twice (start, end)',arrow:'Drag to draw an arrow',curve:'Drag to draw a curve, then drag the round control point to bend it',point:'Click to place a point; it snaps to intersections and lines',text:'Click to place text; P_1 = subscript, x^2 = superscript',area:'Click each corner (snaps to intersections); click the first point, double-click or press Enter to finish',erase:'Click or drag across objects to delete them',pan:'Drag to pan · Ctrl/⌘ + scroll to zoom'};
 $('rail').innerHTML=TOOLS.map(([id,k,n])=>`<button class="tool" data-tool="${id}" title="${n} (${k})" aria-label="${n}"><svg viewBox="0 0 24 24">${IC[id]}</svg></button>`).join('')+
   `<div class="sw">${COLORS.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}" aria-label="Colour ${c}"></button>`).join('')}</div>`;
 function setTool(t){cancelPlacing();tool=t;svg.setAttribute('class','t-'+t);for(const b of document.querySelectorAll('.tool'))b.classList.toggle('on',b.dataset.tool===t);$('hint').textContent=HINT[t];mark=null;drawOv()}
@@ -619,7 +619,7 @@ svg.addEventListener('pointerdown',e=>{
   case 'line':case 'arrow':case 'curve':{begin();const s=snapP(p,ctxFor(new Set()),e);const el=mk(tool,s);S.els.push(el);sel=new Set([el.id]);
     drag={kind:'handle',id:el.id,key:'p2',off:[0,0],creating:true,ctx:ctxFor(new Set([el.id]))};mark=s;render();renderProps();return}
   case 'point':{const s=snapP(p,ctxFor(new Set()),e);const el=Pt([s.x,s.y],{color:curColor==='#111111'?'#2563eb':curColor,guides:!!S.els.find(x=>x.type==='axes')});act(()=>{S.els.push(el);sel=new Set([el.id])});return}
-  case 'text':{const s=snapP(p,ctxFor(new Set()),e);const el=Tx(s.x,s.y,'Text',{color:curColor});act(()=>{S.els.push(el);sel=new Set([el.id])});setTool('select');setTimeout(()=>{const i=$('f_text');if(i){i.focus();i.select()}},30);return}
+  case 'text':{const s=snapP(p,ctxFor(new Set()),e);const el=Tx(s.x,s.y,'Text',{color:curColor});act(()=>{S.els.push(el);sel=new Set([el.id])});setTool('select');openProps();setTimeout(()=>{const i=$('f_text');if(i){i.focus();i.select()}},30);return}
   case 'area':{begin();const s=snapP(p,ctxFor(new Set()),e);const el=Ar([[s.x,s.y],[s.x,s.y]],curColor==='#111111'?'#06b6d4':curColor);
     const i=S.els.findIndex(x=>x.type!=='axes');S.els.splice(i<0?S.els.length:i,0,el);sel=new Set([el.id]);placing={id:el.id,key:'v1',ctx:ctxFor(new Set([el.id]))};render();renderProps();return}
   }
@@ -654,7 +654,7 @@ svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('pointerleave',()=>{if(!drag&&!placing){mark=null;drawOv()}});
 svg.addEventListener('dblclick',e=>{
   if(placing){const el=get(placing.id);if(el&&el.type==='area'){el.pts.pop();finishArea()}return}
-  if(tool==='select'&&e.target.closest('[data-id]')){const i=document.querySelector('#props input[type=text],#props input:not([type])');if(i){i.focus();i.select()}}});
+  const hit=document.elementFromPoint(e.clientX,e.clientY);if(tool==='select'&&sel.size&&hit&&hit.closest('[data-id],[data-h]')){openProps();const i=document.querySelector('#props input[type=text],#props input:not([type])');if(i){i.focus();i.select()}}});
 svg.addEventListener('wheel',e=>{e.preventDefault();
   if(e.ctrlKey||e.metaKey)zoomAt(pt(e),Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0025)));
   else{V.x+=e.deltaX/Z;V.y+=e.deltaY/Z;applyV()}},{passive:false});
@@ -709,8 +709,10 @@ function field(f,e){const [k,lab,kind,a,b,st]=f;
   if(kind==='sel')return `<label>${lab}<select data-k="${k}">${a.map(([o,n])=>`<option value="${o}"${o===v?' selected':''}>${n}</option>`).join('')}</select></label>`;
   if(kind==='chk')return `<label class="ck"><input type="checkbox" data-k="${k}"${v?' checked':''}>${lab}</label>`;
 }
+let pOpen=null;
+function openProps(){pOpen=[...sel].sort().join();renderProps()}
 function renderProps(){const box=$('props');const ids=[...sel].filter(get);syncSw();
-  if(!ids.length){box.hidden=true;box.innerHTML='';return}
+  if(!ids.length||pOpen!==[...sel].sort().join()){pOpen=null;box.hidden=true;box.innerHTML='';return}
   const e=get(ids[0]),many=ids.length>1;box.hidden=false;
   const fs=many?STY.slice(0,2):F[e.type];
   box.innerHTML=`<div class="ph"><b>${many?ids.length+' objects':TN[e.type]}</b><button data-act="close" aria-label="Close">×</button></div>`+fs.map(f=>field(f,e)).join('')+

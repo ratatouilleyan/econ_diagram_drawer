@@ -177,7 +177,7 @@ main{display:grid;grid-template-columns:62px minmax(0,1fr) 380px;min-height:0}
 <body>
 <div id="home">
 <div class="hh">
-  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><div>EconGraph<small>Economics diagram studio</small></div></div>
+  <div class="logo" style="margin-right:auto"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><div>EconGraph<small>Economics diagram studio</small></div></div>
   <button class="btn pri" id="hnew"><svg class="ico" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 5v14M5 12h14"/></svg>New graph</button>
 </div>
 <div class="hm">
@@ -875,8 +875,27 @@ $('hq').addEventListener('input',e=>{hq=e.target.value;renderHome()});
 $('vgrid').onclick=()=>{vmode='grid';try{localStorage.setItem('econgraph-view',vmode)}catch(e){}renderHome()};
 $('vlist').onclick=()=>{vmode='list';try{localStorage.setItem('econgraph-view',vmode)}catch(e){}renderHome()};
 
+
+/* ---------- app icon (Dock / favicon) ---------- */
+function drawIcon(n=512){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');const u=n/1024;x.scale(u,u);
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  x.save();x.shadowColor='rgba(12,18,34,.35)';x.shadowBlur=28;x.shadowOffsetY=12;rr(100,100,824,824,186);x.fillStyle='#1240e0';x.fill();x.restore();
+  rr(100,100,824,824,186);x.save();x.clip();x.fillStyle='#2c57f0';x.beginPath();x.moveTo(100,100);x.lineTo(924,100);x.lineTo(924,330);x.lineTo(100,560);x.closePath();x.globalAlpha=.35;x.fill();x.restore();
+  x.lineCap='round';x.lineJoin='round';
+  x.strokeStyle='#fff';x.lineWidth=34;x.beginPath();x.moveTo(250,230);x.lineTo(250,780);x.lineTo(800,780);x.stroke();
+  x.setLineDash([22,26]);x.lineWidth=12;x.strokeStyle='rgba(255,255,255,.7)';x.beginPath();x.moveTo(250,505);x.lineTo(545,505);x.lineTo(545,780);x.stroke();x.setLineDash([]);
+  x.lineWidth=42;x.strokeStyle='#fff';x.beginPath();x.moveTo(330,320);x.lineTo(760,700);x.stroke();
+  x.strokeStyle='#ffb020';x.beginPath();x.moveTo(330,690);x.lineTo(760,310);x.stroke();
+  x.fillStyle='#ff2e7e';x.strokeStyle='#fff';x.lineWidth=16;x.beginPath();x.arc(545,505,40,0,7);x.fill();x.stroke();
+  return c.toDataURL('image/png')}
+try{const l=document.createElement('link');l.rel='icon';l.href=drawIcon(64);document.head.append(l)}catch(e){}
 /* ---------- start ---------- */
 syncBar();setTool('select');updUR();route();if(!curId)renderHome();initCloud();
+if(window.claude&&claude.use)claude.use('desktop').then(async d=>{if(!d)return;
+  if(d.app&&d.app.dock){d.app.dock.setIcon(drawIcon(512)).catch(()=>{});return}
+  const st=await d.install?.state().catch(()=>null);if(st!=='available'&&st!=='installed')return;
+  const b=document.createElement('button');b.className='btn';b.textContent=st==='installed'&&d.install.open?'Open app':'Install as app';
+  b.onclick=()=>(st==='installed'&&d.install.open?d.install.open():d.install.request()).catch(()=>{});$('hnew').before(b)},()=>{});
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(s)$('cdot').className='dot ok';else chatOff('Claude is not available in this view')},()=>chatOff('Claude is not available in this view'));
   claude.use('downloads').then(d=>{dl=d},()=>{});

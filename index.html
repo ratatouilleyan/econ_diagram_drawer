@@ -187,7 +187,11 @@ header{background:transparent;border:0;padding:0 18px;gap:10px}
 #undo,#redo{width:42px;padding:0;justify-content:center}
 select.btn{padding:0 14px}
 main{grid-template-columns:66px minmax(0,1fr) 384px;gap:14px;padding:0 16px 16px}
-#rail{background:transparent;border:0;padding:2px 0;gap:9px;overflow:visible}
+#rail{background:transparent;border:0;padding:2px 6px 10px;margin:0 -6px;gap:9px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+#rail::-webkit-scrollbar{display:none}
+main{grid-template-rows:minmax(0,1fr)}
+main>*{min-height:0}
+@media(max-height:820px){.tool{width:42px;height:42px}#rail{gap:6px}.sw{gap:5px;padding:10px 8px}.sw button{width:18px;height:18px}.card input{font-size:23px;padding:14px 22px 6px}.card input.cap{padding:6px 22px 12px}#app{grid-template-rows:62px minmax(0,1fr)}}
 .tool{width:48px;height:48px;border-radius:50%}
 .tool:hover{background:var(--pane);border-color:var(--acc)}
 .tool.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
@@ -212,6 +216,8 @@ main{grid-template-columns:66px minmax(0,1fr) 384px;gap:14px;padding:0 16px 16px
 .m.assistant{background:var(--in)}
 .m .rv{color:inherit}
 #sugg button{border-radius:999px;background:var(--in);border-color:transparent;padding:7px 13px}
+#sugg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none;padding-bottom:12px}#sugg::-webkit-scrollbar{display:none}#sugg button{white-space:nowrap;flex:none}
+#msgs{min-height:80px}#cf{flex:none}.crow{justify-content:flex-end}@media(max-height:820px){#cin{height:64px}.crow small{display:none}}
 #sugg button:hover{border-color:var(--acc)}
 #cf{border-top:1px solid var(--line)}
 #cin{border-radius:20px;background:var(--in);border-color:transparent;padding:12px 14px}
@@ -252,7 +258,7 @@ main{grid-template-columns:66px minmax(0,1fr) 384px;gap:14px;padding:0 16px 16px
 .tpls button:hover{border-color:var(--acc)}
 .tpls svg{border-radius:14px;border:0}
 @media(max-width:1100px){main{grid-template-columns:66px minmax(0,1fr) 320px}}
-@media(max-width:900px){main{grid-template-columns:56px minmax(0,1fr);padding:0 8px 8px;gap:8px}#chat{border-radius:26px;height:540px}.tool{width:44px;height:44px}header{padding:0 10px}}
+@media(max-width:900px){main{grid-template-columns:56px minmax(0,1fr);grid-template-rows:72vh auto;padding:0 8px 8px;gap:8px}#chat{border-radius:26px;height:540px}.tool{width:44px;height:44px}header{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.gc{transition:none}.gc:not(.nc):hover{transform:none}}
 </style>
 </head>

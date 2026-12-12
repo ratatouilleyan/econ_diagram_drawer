@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EconGraph 编辑器</title>
+<meta name="claude:search" content="An editor for drawing IB Economics diagrams such as supply and demand, externalities and price controls. Draw lines, curves, points, labels and shaded areas on an adjustable pixel grid that snaps to grid points, intersections and lines, and ask Claude in a side chat to draw or change the diagram. Export as PNG or SVG.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f8,#0a0d18);--pane:light-dark(#fff,#121726);--ink:light-dark(#0c1222,#e7eaf3);--mute:light-dark(#5b6478,#9aa3b8);--line:light-dark(#dfe3ee,#262d42);--acc:#1240e0;--accs:light-dark(#e8edff,#1b2554);--stage:light-dark(#e4e8f2,#0d1120);--in:light-dark(#f6f7fb,#0c1020)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#app{display:grid;grid-template-rows:54px minmax(0,1fr);height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--pane);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font:600 18px 'Space Grotesk',sans-serif;margin-right:auto;white-space:nowrap}
+.logo i{width:32px;height:32px;border-radius:9px;background:var(--acc);display:grid;place-items:center}
+.btn{height:36px;padding:0 12px;border:1px solid var(--line);background:var(--pane);border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+select.btn{padding-right:8px}
+main{display:grid;grid-template-columns:62px minmax(0,1fr) 380px;min-height:0}
+#rail{background:var(--pane);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0;overflow-y:auto}
+.tool{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:none;display:grid;place-items:center;cursor:pointer}
+.tool:hover{background:var(--accs)}
+.tool.on{background:var(--acc);color:#fff}
+.tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sw{display:grid;grid-template-columns:repeat(2,20px);gap:6px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.sw button{width:20px;height:20px;border-radius:5px;border:0;cursor:pointer;padding:0}
+.sw button.on{outline:2px solid var(--acc);outline-offset:2px}
+#stage{display:flex;flex-direction:column;min-height:0;background:var(--stage)}
+#wrap{flex:1;min-height:0;padding:14px;position:relative}
+.card{height:100%;display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;box-shadow:0 1px 3px #0002,0 8px 24px #0c122214;overflow:hidden}
+.card input{border:0;background:transparent;color:#111;font:600 21px 'Space Grotesk',sans-serif;padding:12px 18px;outline:none;border-bottom:1px solid #eceef4}
+.card input.cap{font:400 15px Inter,sans-serif;border-bottom:0;border-top:1px solid #eceef4;padding:10px 18px}
+.card input::placeholder{color:#a3a9b8}
+#cvbox{flex:1;min-height:0;position:relative;background:#f4f5f9}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;display:block;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;cursor:crosshair}
+#cv.t-select,#cv.t-marquee{cursor:default}
+#cv.t-select #Le g{cursor:move}
+#cv.t-erase,#cv.t-erase #Le g{cursor:not-allowed}
+#cv.t-pan,#cv.panning{cursor:grab}
+.hg{cursor:move}
+.hg .h{fill:#fff;stroke:#1240e0}
+.hg:hover .h{fill:#1240e0}
+.hg .hc{fill:#1240e0;stroke:#fff}
+.hg:hover .hc{fill:#e0115f}
+.hg .hl{fill:#f59e0b;stroke:#fff}
+.cl{fill:none;stroke:#1240e0;stroke-dasharray:4 4;opacity:.6;pointer-events:none}
+#Lo{pointer-events:none}
+#props{position:absolute;top:26px;right:26px;width:256px;max-height:calc(100% - 52px);overflow:auto;background:var(--pane);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0c122229;padding:10px 12px 12px;font-size:13px;z-index:2}
+#props[hidden]{display:none}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:14px}
+.ph button{border:0;background:none;font-size:20px;cursor:pointer;width:32px;height:32px;border-radius:8px;color:var(--mute)}
+#props label{display:block;margin-top:7px;color:var(--mute)}
+#props label input:not([type=checkbox]),#props label select{display:block;width:100%;margin-top:3px;height:34px;border:1px solid var(--line);border-radius:7px;padding:0 8px;background:var(--in);color:var(--ink);font-size:16px}
+#props label input[type=range]{padding:0;border:0;background:none}
+#props label.ck{display:flex;gap:8px;align-items:center;color:var(--ink);min-height:32px}
+#props label.ck input{width:18px;height:18px}
+.xy{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin-top:7px;color:var(--mute)}
+.xy input{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 6px;background:var(--in);color:var(--ink);font-size:16px;width:100%}
+.pa{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.pa button{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--pane);cursor:pointer;font-size:13px}
+.pa button:hover{border-color:var(--acc)}
+.pa .danger{color:#d22a3a}
+.hint{font-size:12px;color:var(--mute);margin-top:8px}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;background:var(--pane);border-top:1px solid var(--line);font-size:13px}
+#bar .btn{height:32px;font-size:13px;padding:0 10px}
+.tg{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer;user-select:none}
+.tg input{width:16px;height:16px;margin:0;accent-color:var(--acc)}
+#xy{font-variant-numeric:tabular-nums;color:var(--mute);min-width:150px}
+#hint{color:var(--mute);margin-left:auto;font-size:12px}
+#zoomv{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+#chat{display:flex;flex-direction:column;background:var(--pane);border-left:1px solid var(--line);min-height:0}
+.ch{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ch b{font:600 16px 'Space Grotesk',sans-serif}
+.ch .dot{width:8px;height:8px;border-radius:50%;background:#9aa3b8}
+.ch .dot.ok{background:#1f9d55}
+.ch button{margin-left:auto}
+#msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{padding:9px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%;font-size:14px;line-height:1.5}
+.m.user{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.m.assistant{align-self:flex-start;background:var(--accs);border-bottom-left-radius:4px}
+.m.pending{opacity:.75;font-style:italic}
+.m.err{background:light-dark(#fde8ea,#3a1219);color:light-dark(#8a1020,#ffb3bd)}
+.m .rv{display:block;margin-top:6px;border:0;background:none;color:var(--acc);padding:0;cursor:pointer;font-size:13px;text-decoration:underline}
+:root[data-theme=dark] .m .rv{color:#9db2ff}
+.intro{color:var(--mute);font-size:14px}
+.intro b{color:var(--ink)}
+#sugg{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+#sugg button{border:1px solid var(--line);background:var(--pane);border-radius:16px;padding:6px 11px;font-size:13px;cursor:pointer;text-align:left}
+#sugg button:hover{border-color:var(--acc)}
+#cf{padding:10px 14px 14px;border-top:1px solid var(--line)}
+#cin{width:100%;resize:none;border:1px solid var(--line);border-radius:10px;padding:10px;font:16px/1.45 Inter,sans-serif;background:var(--in);color:var(--ink);display:block}
+.crow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.crow small{color:var(--mute);margin-right:auto;font-size:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0c1222;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(max-width:1100px){main{grid-template-columns:62px minmax(0,1fr) 320px}.hide-m{display:none}}
+@media(max-width:900px){body{overflow:auto}#app{height:auto}main{grid-template-columns:54px minmax(0,1fr);grid-template-rows:72vh auto}#chat{grid-column:1/-1;height:540px;border-left:0;border-top:1px solid var(--line)}.hide-s{display:none}#props{width:210px;top:20px;right:20px}#wrap{padding:8px}#rail .tool{width:42px;height:42px}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><span class="hide-s">EconGraph</span></div>
+  <select id="tpl" class="btn" aria-label="模板">
+    <option value="">模板…</option>
+    <option value="sd">供需均衡</option>
+    <option value="ext">负生产外部性</option>
+    <option value="ceil">最高限价</option>
+    <option value="tax">间接税</option>
+    <option value="blank">只有坐标轴</option>
+  </select>
+  <button class="btn" id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="btn" id="redo" title="重做 (Ctrl+Y)" aria-label="重做"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button class="btn hide-s" id="copysvg">复制 SVG</button>
+  <button class="btn hide-m" id="dlsvg">下载 SVG</button>
+  <button class="btn pri" id="dlpng">下载 PNG</button>
+</header>
+<main>
+  <nav id="rail" aria-label="工具"></nav>
+  <section id="stage">
+    <div id="wrap">
+      <div class="card">
+        <input id="ttl" placeholder="图表标题" aria-label="图表标题" autocomplete="off">
+        <div id="cvbox">
+          <svg id="cv" class="t-select" xmlns="http://www.w3.org/2000/svg">
+            <g id="Lg"></g><g id="Le"></g><g id="Ls"></g><g id="Lo"></g>
+          </svg>
+        </div>
+        <input id="cap" class="cap" placeholder="图注，例如 Figure 1: …" aria-label="图注" autocomplete="off">
+      </div>
+      <div id="props" hidden></div>
+    </div>
+    <div id="bar">
+      <select id="grid" class="btn" aria-label="网格大小"></select>
+      <label class="tg"><input type="checkbox" id="showg">网格</label>
+      <label class="tg" title="Alt 拖动临时关闭"><input type="checkbox" id="snap">吸附</label>
+      <button class="btn" id="zout" aria-label="缩小">−</button><span id="zoomv">100%</span><button class="btn" id="zin" aria-label="放大">+</button>
+      <button class="btn" id="zfit">适应</button>
+      <span id="xy"></span>
+      <span id="hint"></span>
+    </div>
+  </section>
+  <aside id="chat">
+    <div class="ch"><span class="dot" id="cdot"></span><b>Claude</b><button class="btn" id="cclr" style="height:30px;font-size:13px">清空对话</button></div>
+    <div id="msgs"></div>
+    <div id="sugg"></div>
+    <form id="cf">
+      <textarea id="cin" rows="3" placeholder="让 Claude 画图或改图，比如：加一个每单位 ¥5 的间接税，标出税收和无谓损失"></textarea>
+      <div class="crow"><small>Enter 发送 · Shift+Enter 换行</small><button type="button" class="btn" id="cstop" hidden>停止</button><button class="btn pri" id="csend">发送</button></div>
+    </form>
+  </aside>
+</main>
+</div>
+<div id="toast" role="status"></div>
+<script>
+{
+const W=1000,H=700,KEY='econgraph-editor-v1',CKEY='econgraph-chat-v1';
+const $=id=>document.getElementById(id);
+const svg=$('cv'),Lg=$('Lg'),Le=$('Le'),Ls=$('Ls'),Lo=$('Lo');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=v=>Math.round(v*100)/100;
+const uid=()=>'e'+Math.random().toString(36).slice(2,8);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const COLORS=['#ef4444','#3b82f6','#22c55e','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#64748b','#06b6d4','#6366f1','#84cc16','#f97316','#0f172a','#6b7280','#111111','#b91c1c'];
+const GRIDS=[1,2,5,10,20,25,40,50];
+
+/* ---------- element model ---------- */
+const NUMS={axes:['x','y','w','h'],line:['x1','y1','x2','y2','w','ldx','ldy'],curve:['x1','y1','cx','cy','x2','y2','w','ldx','ldy'],point:['x','y','r','ldx','ldy'],text:['x','y','size'],area:['op']};
+const NEED={axes:['x','y','w','h'],line:['x1','y1','x2','y2'],curve:['x1','y1','cx','cy','x2','y2'],point:['x','y'],text:['x','y'],area:[]};
+const STRS={axes:['xl','yl'],line:['label'],curve:['label'],point:['label','xl','yl'],text:['text'],area:[]};
+function cleanEl(o,seen){
+  if(!o||!NUMS[o.type])return null;
+  let id=/^[\w-]{1,40}$/.test(o.id)?o.id:uid();
+  while(seen.has(id))id=uid();seen.add(id);
+  const e={id,type:o.type};
+  for(const k of NUMS[o.type]){const v=+o[k];if(o[k]!==''&&o[k]!=null&&Number.isFinite(v))e[k]=Math.max(-5000,Math.min(5000,r2(v)))}
+  for(const k of NEED[o.type])if(e[k]==null)return null;
+  for(const k of STRS[o.type])e[k]=String(o[k]??'').slice(0,160);
+  if(o.type!=='axes')e.color=/^#[0-9a-f]{3,8}$/i.test(o.color)?o.color:(o.type==='area'?'#06b6d4':o.type==='point'?'#2563eb':'#111111');
+  if(o.type==='line'||o.type==='curve'){e.dash=['solid','dashed','dotted'].includes(o.dash)?o.dash:'solid';e.arrow=['none','end','both'].includes(o.arrow)?o.arrow:'none';e.w=e.w||2.5;e.ldx=e.ldx||0;e.ldy=e.ldy||0}
+  if(o.type==='point'){e.guides=!!o.guides;e.r=e.r||5;e.ldx=e.ldx||0;e.ldy=e.ldy||0}
+  if(o.type==='text'){e.bold=!!o.bold;e.size=e.size||18}
+  if(o.type==='area'){e.pts=(Array.isArray(o.pts)?o.pts:[]).map(p=>Array.isArray(p)?[r2(+p[0]),r2(+p[1])]:[NaN,NaN]).filter(p=>p.every(Number.isFinite));if(e.pts.length<3)return null;e.op=e.op??.35}
+  if(o.type==='axes'){e.w=Math.max(40,e.w);e.h=Math.max(40,e.h)}
+  return e;
+}
+const cleanAll=a=>{const seen=new Set();return (Array.isArray(a)?a:[]).map(o=>cleanEl(o,seen)).filter(Boolean)};
+
+/* ---------- presets ---------- */
+const AX=(xl,yl)=>({id:uid(),type:'axes',x:100,y:600,w:820,h:520,xl,yl});
+const Ln=(x1,y1,x2,y2,label,color,o={})=>({id:uid(),type:'line',x1,y1,x2,y2,label,color,w:2.5,dash:'solid',arrow:'none',ldx:0,ldy:0,...o});
+const Pt=(xy,o={})=>({id:uid(),type:'point',x:xy[0],y:xy[1],label:'',color:'#2563eb',r:5,guides:true,xl:'',yl:'',ldx:0,ldy:0,...o});
+const Tx=(x,y,text,o={})=>({id:uid(),type:'text',x,y,text,color:'#111111',size:18,bold:false,...o});
+const Ar=(pts,color='#06b6d4',op=.35)=>({id:uid(),type:'area',pts,color,op});
+function X(a,b){const d=(a.x1-a.x2)*(b.y1-b.y2)-(a.y1-a.y2)*(b.x1-b.x2);const t=((a.x1-b.x1)*(b.y1-b.y2)-(a.y1-b.y1)*(b.x1-b.x2))/d;return [r2(a.x1+t*(a.x2-a.x1)),r2(a.y1+t*(a.y2-a.y1))]}
+const yAt=(l,x)=>r2(l.y1+(x-l.x1)*(l.y2-l.y1)/(l.x2-l.x1));
+const xAt=(l,y)=>r2(l.x1+(y-l.y1)*(l.x2-l.x1)/(l.y2-l.y1));
+const PRESETS={
+  blank:()=>({title:'',caption:'',els:[AX('Quantity','Price')]}),
+  sd(){const D=Ln(220,140,800,540,'D','#111111'),S=Ln(220,540,800,140,'S','#ef4444');
+    return {title:'Market equilibrium',caption:'Figure 1: Equilibrium in a competitive market',els:[AX('Quantity','Price'),D,S,Pt(X(D,S),{xl:'Q_e',yl:'P_e'})]}},
+  ext(){const D=Ln(260,140,840,560,'D = MPB = MSB','#111111'),M=Ln(320,540,860,250,'S = MPC','#22c55e'),C=Ln(200,450,740,150,'MSC','#ef4444');
+    const a=X(D,C),b=X(D,M),c=[b[0],yAt(C,b[0])];
+    return {title:'Micro IA 1',caption:'Figure 1: Negative production externality',els:[AX('Quantity','Price (¥)'),Ar([a,c,b]),D,M,C,Pt(a,{label:'',xl:'Q*',yl:'P*'}),Pt(b,{xl:'Q_m',yl:'P_m'}),Tx(c[0]+20,c[1]+30,'welfare loss'),Tx(430,505,'external cost')]}},
+  ceil(){const D=Ln(220,140,800,540,'D','#111111'),S=Ln(220,540,800,140,'S','#ef4444');const e=X(D,S),yc=e[1]+80;
+    const C=Ln(100,yc,880,yc,'P_c (max price)','#2563eb');const qs=[xAt(S,yc),yc],qd=[xAt(D,yc),yc];
+    return {title:'Price ceiling',caption:'Figure 1: A maximum price creates a shortage',els:[AX('Quantity','Price'),D,S,C,Pt(e,{xl:'Q_e',yl:'P_e',color:'#111111',r:4}),Pt(qs,{xl:'Q_s',color:'#ef4444'}),Pt(qd,{xl:'Q_d',color:'#111111'}),Tx(r2((qs[0]+qd[0])/2)-36,yc+36,'shortage',{bold:true})]}},
+  tax(){const D=Ln(220,140,800,540,'D','#111111'),S=Ln(220,540,800,140,'S','#ef4444'),St=Ln(220,420,740,60,'S + tax','#ef4444',{dash:'dashed'});
+    const e1=X(D,S),e2=X(D,St),pp=[e2[0],yAt(S,e2[0])];
+    return {title:'Indirect tax',caption:'Figure 1: Effect of a specific tax',els:[AX('Quantity','Price'),Ar([[100,e2[1]],e2,pp,[100,pp[1]]],'#f59e0b',.3),Ar([e2,e1,pp],'#06b6d4',.4),D,S,St,Pt(e1,{xl:'Q_e',yl:'P_e'}),Pt(e2,{xl:'Q_t',yl:'P_c'}),Pt(pp,{yl:'P_p',guides:true}),Tx(150,r2((e2[1]+pp[1])/2)+6,'tax revenue',{bold:true})]}},
+};
+
+/* ---------- state ---------- */
+let S=null;
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.els))S={title:String(o.title??''),caption:String(o.caption??''),els:cleanAll(o.els),grid:GRIDS.includes(o.grid)?o.grid:10,showGrid:o.showGrid!==false,snap:o.snap!==false}}catch(e){}
+if(!S)S={...PRESETS.ext(),grid:10,showGrid:true,snap:true};
+let sel=new Set(),tool='select',curColor='#111111',Z=1,V={x:0,y:0,w:W,h:H},fitted=false;
+let drag=null,placing=null,mark=null,spaceDown=false,hc=null,clip=null;
+let undoS=[],redoS=[],pending=null;
+const get=id=>S.els.find(e=>e.id===id);
+const gO=()=>{const a=S.els.find(e=>e.type==='axes');return a?[a.x,a.y]:[0,0]};
+const snapStr=()=>JSON.stringify({title:S.title,caption:S.caption,els:S.els});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function begin(){if(pending==null)pending=snapStr()}
+function end(){if(pending==null)return;const now=snapStr();if(now!==pending){undoS.push(pending);if(undoS.length>300)undoS.shift();redoS=[];save()}pending=null;updUR()}
+function act(fn){begin();fn();end();render();renderProps()}
+function restore(str){const o=JSON.parse(str);S.title=o.title;S.caption=o.caption;S.els=o.els;sel=new Set([...sel].filter(get));syncCard();render();renderProps();save()}
+function doUndo(){cancelPlacing();end();if(!undoS.length)return;redoS.push(snapStr());restore(undoS.pop());updUR()}
+function doRedo(){cancelPlacing();end();if(!redoS.length)return;undoS.push(snapStr());restore(redoS.pop());updUR()}
+function updUR(){$('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
+
+/* ---------- geometry ---------- */
+function hs(e){switch(e.type){
+  case 'axes':return [['o',e.x,e.y],['xe',e.x+e.w,e.y],['ye',e.x,e.y-e.h]];
+  case 'line':return [['p1',e.x1,e.y1],['p2',e.x2,e.y2]];
+  case 'curve':return [['p1',e.x1,e.y1],['c',e.cx,e.cy],['p2',e.x2,e.y2]];
+  case 'point':case 'text':return [['p',e.x,e.y]];
+  case 'area':return e.pts.map((p,i)=>['v'+i,p[0],p[1]]);
+}return []}
+function lp(e){let bx,by,a='start';
+  if(e.type==='point'){bx=e.x+10;by=e.y-10}
+  else{const fx=e.type==='curve'?e.cx:e.x1,fy=e.type==='curve'?e.cy:e.y1;let dx=e.x2-fx,dy=e.y2-fy;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+    if(Math.abs(dx)<=.3){a='middle';bx=e.x2;by=e.y2+dy*20+6}else{a=dx<0?'end':'start';bx=e.x2+dx*10;by=e.y2+dy*10+6}}
+  return {x:bx+(+e.ldx||0),y:by+(+e.ldy||0),a};
+}
+const hasLabel=e=>(e.type==='line'||e.type==='curve'||e.type==='point')&&e.label;
+function setH(e,k,x,y){x=r2(x);y=r2(y);
+  if(k==='L'){const b=lp({...e,ldx:0,ldy:0});e.ldx=r2(x-b.x);e.ldy=r2(y+6-b.y);return}
+  switch(k){case 'o':e.x=x;e.y=y;break;case 'xe':e.w=Math.max(40,x-e.x);break;case 'ye':e.h=Math.max(40,e.y-y);break;
+    case 'p1':e.x1=x;e.y1=y;break;case 'p2':e.x2=x;e.y2=y;break;case 'c':e.cx=x;e.cy=y;break;case 'p':e.x=x;e.y=y;break;
+    default:if(k[0]==='v')e.pts[+k.slice(1)]=[x,y]}}
+function mv(e,dx,dy){for(const [k,x,y] of hs(e))if(e.type!=='axes'||k==='o')setH(e,k,x+dx,y+dy)}
+function qb(e,t){const u=1-t;return [u*u*e.x1+2*u*t*e.cx+t*t*e.x2,u*u*e.y1+2*u*t*e.cy+t*t*e.y2]}
+function segs(e){switch(e.type){
+  case 'line':return [[e.x1,e.y1,e.x2,e.y2]];
+  case 'axes':return [[e.x,e.y,e.x+e.w,e.y],[e.x,e.y,e.x,e.y-e.h]];
+  case 'curve':{const r=[];let [px,py]=[e.x1,e.y1];for(let i=1;i<=48;i++){const [x,y]=qb(e,i/48);r.push([px,py,x,y]);px=x;py=y}return r}
+  case 'area':return e.pts.map((p,i)=>{const q=e.pts[(i+1)%e.pts.length];return [p[0],p[1],q[0],q[1]]});
+}return []}
+function segX(a,b){const dax=a[2]-a[0],day=a[3]-a[1],dbx=b[2]-b[0],dby=b[3]-b[1];const d=dax*dby-day*dbx;if(Math.abs(d)<1e-9)return null;
+  const wx=b[0]-a[0],wy=b[1]-a[1];const t=(wx*dby-wy*dbx)/d,u=(wx*day-wy*dax)/d;const E=1e-6;
+  if(t<-E||t>1+E||u<-E||u>1+E)return null;return [a[0]+t*dax,a[1]+t*day]}
+function proj(p,s){const dx=s[2]-s[0],dy=s[3]-s[1];const l=dx*dx+dy*dy;let t=l?((p.x-s[0])*dx+(p.y-s[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return [s[0]+t*dx,s[1]+t*dy]}
+function ctxFor(ex){const pts=[],sg=[];
+  for(const e of S.els){if(ex.has(e.id))continue;for(const h of hs(e))if(h[0]!=='c')pts.push([h[1],h[2]]);for(const s of segs(e))sg.push([s,e.id])}
+  for(let i=0;i<sg.length;i++)for(let j=i+1;j<sg.length;j++){if(sg[i][1]===sg[j][1])continue;const q=segX(sg[i][0],sg[j][0]);if(q)pts.push([r2(q[0]),r2(q[1])])}
+  const a=S.els.find(e=>e.type==='axes'&&!ex.has(e.id));
+  return {pts,segs:sg.map(s=>s[0]),origin:a?[a.x,a.y]:[0,0]}}
+function gp(p,o){const g=S.grid;return {x:o[0]+Math.round((p.x-o[0])/g)*g,y:o[1]+Math.round((p.y-o[1])/g)*g}}
+function snapP(p,ctx,ev){
+  if((ev&&ev.altKey)||!S.snap)return {x:r2(p.x),y:r2(p.y),kind:null};
+  const tol=12/Z;let best=null,bd=tol;
+  for(const q of ctx.pts){const d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<bd){bd=d;best=q}}
+  if(best)return {x:best[0],y:best[1],kind:'pt'};
+  const g=gp(p,ctx.origin);let bl=null;bd=tol*.75;
+  for(const s of ctx.segs){const q=proj(p,s);const d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<bd){bd=d;bl={q,s}}}
+  if(bl){const gq=proj(g,bl.s);if(Math.hypot(gq[0]-g.x,gq[1]-g.y)<.6)return {...g,kind:'grid'};return {x:r2(bl.q[0]),y:r2(bl.q[1]),kind:'line'}}
+  return {...g,kind:'grid'};
+}
+
+/* ---------- drawing ---------- */
+const dashA=d=>d==='dashed'?' stroke-dasharray="10 7"':d==='dotted'?' stroke-dasharray="0.1 6"':'';
+function head(x1,y1,x2,y2,c,w){const a=Math.atan2(y2-y1,x2-x1),L=9+w*2.4,s=.4;const ax=x2-L*Math.cos(a-s),ay=y2-L*Math.sin(a-s),bx=x2-L*Math.cos(a+s),by=y2-L*Math.sin(a+s);return `<polygon points="${x2},${y2} ${r2(ax)},${r2(ay)} ${r2(bx)},${r2(by)}" fill="${c}"/>`}
+function rich(s,x,y,o={}){
+  s=String(s??'');if(!s)return '';const sz=o.size||18;const segs=[];let cur='',i=0;
+  while(i<s.length){const ch=s[i];
+    if((ch==='_'||ch==='^')&&i+1<s.length){if(cur){segs.push([cur,0]);cur=''}const m=ch==='_'?1:-1;let t;
+      if(s[i+1]==='{'){const j=s.indexOf('}',i+2);if(j<0){t=s.slice(i+2);i=s.length}else{t=s.slice(i+2,j);i=j+1}}else{t=s[i+1];i+=2}
+      segs.push([t,m]);continue}
+    cur+=ch;i++}
+  if(cur)segs.push([cur,0]);
+  let off=0;const body=segs.map(([t,m])=>{const tg=m===1?sz*.32:m===-1?-sz*.42:0;const dy=r2(tg-off);off=tg;return `<tspan dy="${dy}"${m?` font-size="${r2(sz*.68)}"`:''}>${esc(t)}</tspan>`}).join('');
+  return `<text x="${r2(x)}" y="${r2(y)}" font-size="${sz}" fill="${o.color||'#111'}" text-anchor="${o.anchor||'start'}"${o.bold?' font-weight="700"':''}>${body}</text>`;
+}
+function drawEl(e,o={}){
+  const c=e.color||'#111111',w=+e.w||2.5,hw=r2(16/Z),hit=s=>o.clean?'':s,halo=s=>o.sel&&!o.clean?s:'';
+  let s='';
+  switch(e.type){
+  case 'axes':{const {x,y}=e,x2=x+e.w,y2=y-e.h;
+    s=hit(`<path d="M${x} ${y2}V${y}H${x2}" fill="none" stroke="transparent" stroke-width="${hw}"/>`)+
+      `<path d="M${x} ${y2+8}V${y}H${x2-8}" fill="none" stroke="#111" stroke-width="2.2"/>`+head(x,y,x,y2,'#111',2)+head(x,y,x2,y,'#111',2)+
+      rich(e.yl,x,y2-16,{anchor:'middle',bold:true})+rich(e.xl,x2,y+48,{anchor:'end',bold:true})+rich('0',x-10,y+22,{anchor:'end',size:16});break}
+  case 'line':case 'curve':{
+    const d=e.type==='line'?`M${e.x1} ${e.y1}L${e.x2} ${e.y2}`:`M${e.x1} ${e.y1}Q${e.cx} ${e.cy} ${e.x2} ${e.y2}`;
+    s=hit(`<path d="${d}" fill="none" stroke="transparent" stroke-width="${hw}" stroke-linecap="round"/>`)+halo(`<path d="${d}" fill="none" stroke="#1240e0" stroke-opacity=".22" stroke-width="${w+8/Z}" stroke-linecap="round"/>`)+
+      `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${dashA(e.dash)}/>`;
+    const fx=e.type==='curve'?e.cx:e.x1,fy=e.type==='curve'?e.cy:e.y1,bx=e.type==='curve'?e.cx:e.x2,by=e.type==='curve'?e.cy:e.y2;
+    if(e.arrow==='end'||e.arrow==='both')s+=head(fx,fy,e.x2,e.y2,c,w);
+    if(e.arrow==='both')s+=head(bx,by,e.x1,e.y1,c,w);
+    if(e.label){const l=lp(e);s+=rich(e.label,l.x,l.y,{color:c,anchor:l.a,bold:true})}
+    break}
+  case 'point':{const a=S.els.find(q=>q.type==='axes');
+    if(e.guides&&a)s+=`<path d="M${e.x} ${e.y}V${a.y}M${e.x} ${e.y}H${a.x}" fill="none" stroke="#8a8f9c" stroke-width="1.3" stroke-dasharray="5 4"/>`;
+    if(a&&e.xl)s+=rich(e.xl,e.x,a.y+24,{anchor:'middle',size:17});
+    if(a&&e.yl)s+=rich(e.yl,a.x-10,e.y+6,{anchor:'end',size:17});
+    s+=hit(`<circle cx="${e.x}" cy="${e.y}" r="${r2(12/Z)}" fill="transparent"/>`)+halo(`<circle cx="${e.x}" cy="${e.y}" r="${(+e.r||5)+5/Z}" fill="#1240e0" fill-opacity=".25"/>`)+
+      `<circle cx="${e.x}" cy="${e.y}" r="${+e.r||5}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+    if(e.label){const l=lp(e);s+=rich(e.label,l.x,l.y,{color:'#111',anchor:l.a,bold:true,size:17})}
+    break}
+  case 'text':{const sz=+e.size||18,tw=Math.max(20,String(e.text||'').length*sz*.56);
+    s=hit(`<rect x="${e.x-4}" y="${e.y-sz}" width="${tw+8}" height="${sz*1.35}" fill="transparent"/>`)+halo(`<rect x="${e.x-4}" y="${e.y-sz}" width="${tw+8}" height="${sz*1.35}" fill="#1240e0" fill-opacity=".1" rx="3"/>`)+
+      rich(e.text||' ',e.x,e.y,{size:sz,color:c,bold:e.bold});break}
+  case 'area':{const pts=e.pts.map(p=>p.join(',')).join(' ');
+    s=`<polygon points="${pts}" fill="${c}" fill-opacity="${e.op??.35}"${o.sel&&!o.clean?` stroke="#1240e0" stroke-width="${1.5/Z}" stroke-dasharray="${4/Z} ${3/Z}"`:''}/>`;break}
+  }
+  return s;
+}
+let raf=0;
+function render(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
+function draw(){hc=null;drawGrid();Le.innerHTML=S.els.map(e=>`<g data-id="${esc(e.id)}">${drawEl(e,{sel:sel.has(e.id)})}</g>`).join('');drawSel();drawOv();syncProps()}
+function drawGrid(){
+  const [ox,oy]=gO(),g=S.grid;const c=[1,2,5,10,20,25,40,50,100,200,250,500].find(v=>v%g===0&&v*Z>=7)||1000;const M=c*5,sw=r2(1/Z);
+  Lg.innerHTML=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff" stroke="#dfe3ee" stroke-width="${sw}"/>`+(S.showGrid?
+    `<defs><pattern id="pm" width="${c}" height="${c}" x="${ox}" y="${oy}" patternUnits="userSpaceOnUse"><path d="M${c} 0H0V${c}" fill="none" stroke="#e8ebf3" stroke-width="${sw}"/></pattern><pattern id="pM" width="${M}" height="${M}" x="${ox}" y="${oy}" patternUnits="userSpaceOnUse"><path d="M${M} 0H0V${M}" fill="none" stroke="#cfd5e4" stroke-width="${sw}"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#pm)"/><rect width="${W}" height="${H}" fill="url(#pM)"/>`:'');
+}
+function drawSel(){let s='';const hz=r2(5.5/Z),hr=r2(13/Z),sw=r2(1.6/Z);
+  for(const id of sel){const e=get(id);if(!e)continue;const ie=esc(id);
+    if(e.type==='curve')s+=`<path class="cl" d="M${e.x1} ${e.y1}L${e.cx} ${e.cy}L${e.x2} ${e.y2}" stroke-width="${sw}"/>`;
+    for(const [k,x,y] of hs(e))s+=`<g class="hg" data-h="${ie}|${k}"><circle cx="${x}" cy="${y}" r="${hr}" fill="transparent"/>`+(k==='c'?`<circle class="hc" cx="${x}" cy="${y}" r="${hz}" stroke-width="${sw}"/>`:`<rect class="h" x="${r2(x-hz)}" y="${r2(y-hz)}" width="${2*hz}" height="${2*hz}" rx="${r2(1.5/Z)}" stroke-width="${sw}"/>`)+`</g>`;
+    if(hasLabel(e)){const l=lp(e);s+=`<g class="hg" data-h="${ie}|L"><circle cx="${l.x}" cy="${l.y-6}" r="${hr}" fill="transparent"/><circle class="hl" cx="${l.x}" cy="${l.y-6}" r="${r2(4.5/Z)}" stroke-width="${sw}"/></g>`}
+  }
+  Ls.innerHTML=s}
+function drawOv(){let s='';const sw=r2(1.3/Z);
+  if(mark&&mark.kind){const col={pt:'#e0115f',line:'#f59e0b',grid:'#1240e0'}[mark.kind];
+    if(drag||placing)s+=`<path d="M0 ${mark.y}H${W}M${mark.x} 0V${H}" stroke="${col}" stroke-opacity=".35" stroke-width="${sw}" stroke-dasharray="${4/Z} ${4/Z}"/>`;
+    s+=`<circle cx="${mark.x}" cy="${mark.y}" r="${r2(7/Z)}" fill="none" stroke="${col}" stroke-width="${r2(2/Z)}"/><circle cx="${mark.x}" cy="${mark.y}" r="${r2(1.8/Z)}" fill="${col}"/>`}
+  if(drag&&drag.kind==='marq'){const x=Math.min(drag.a.x,drag.b.x),y=Math.min(drag.a.y,drag.b.y);s+=`<rect x="${x}" y="${y}" width="${Math.abs(drag.b.x-drag.a.x)}" height="${Math.abs(drag.b.y-drag.a.y)}" fill="#1240e0" fill-opacity=".07" stroke="#1240e0" stroke-width="${sw}" stroke-dasharray="${4/Z} ${3/Z}"/>`}
+  Lo.innerHTML=s}
+
+/* ---------- view (zoom / pan) ---------- */
+function applyV(){svg.setAttribute('viewBox',`${V.x} ${V.y} ${V.w} ${V.h}`);$('zoomv').textContent=Math.round(Z*100)+'%';render()}
+function fit(){const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;Z=Math.min(r.width/(W+60),r.height/(H+60));V.w=r.width/Z;V.h=r.height/Z;V.x=W/2-V.w/2;V.y=H/2-V.h/2;applyV()}
+function zoomAt(p,f){const nz=Math.max(.15,Math.min(12,Z*f));const r=svg.getBoundingClientRect();V.x=p.x-(p.x-V.x)*Z/nz;V.y=p.y-(p.y-V.y)*Z/nz;Z=nz;V.w=r.width/Z;V.h=r.height/Z;applyV()}
+new ResizeObserver(()=>{const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;if(!fitted){fitted=true;fit();return}const cx=V.x+V.w/2,cy=V.y+V.h/2;V.w=r.width/Z;V.h=r.height/Z;V.x=cx-V.w/2;V.y=cy-V.h/2;applyV()}).observe($('cvbox'));
+function pt(e){const r=svg.getBoundingClientRect();return {x:V.x+(e.clientX-r.left)/Z,y:V.y+(e.clientY-r.top)/Z}}
+const center=()=>({x:V.x+V.w/2,y:V.y+V.h/2});
+
+/* ---------- tools ---------- */
+const IC={
+  select:'<path d="M5 3l13 7.5-5.8 1.6L9.7 18z"/>',
+  marquee:'<rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 3"/>',
+  line:'<path d="M5 19 19 5"/>',
+  arrow:'<path d="M5 19 19 5M10 5h9v9"/>',
+  curve:'<path d="M4 6c2 12 12 14 16 12"/>',
+  point:'<circle cx="12" cy="12" r="4" fill="currentColor"/>',
+  text:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  area:'<path d="M4 20 12 5l8 15z" fill="currentColor" fill-opacity=".3"/>',
+  erase:'<path d="M8 20h12M5 16l9-9 5 5-6 6H8z"/>',
+  pan:'<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1-5.5-3.5L4 13.5a1.5 1.5 0 0 1 2.5-1.5L8 14"/>'
+};
+const TOOLS=[['select','V','选择 / 移动'],['marquee','M','框选'],['line','L','直线'],['arrow','A','箭头'],['curve','C','曲线'],['point','P','点'],['text','T','文字'],['area','F','阴影区域'],['erase','E','橡皮擦'],['pan','H','平移画布']];
+const HINT={select:'拖对象移动 · 拖端点改形 · Shift 多选 · Alt 拖动 = 不吸附 · 空格+拖 = 平移',marquee:'拖出矩形框选多个对象',line:'按住拖出直线，或点两下（起点、终点）',arrow:'按住拖出箭头',curve:'拖出曲线，再拖圆形控制点调整弯曲',point:'点击放点，会吸到交点和线上',text:'点击放文字；P_1 写下标，x^2 写上标',area:'逐个点顶点（吸交点），点回第一点、双击或回车完成',erase:'点击或拖过对象删除',pan:'拖动平移 · Ctrl/⌘+滚轮缩放'};
+$('rail').innerHTML=TOOLS.map(([id,k,n])=>`<button class="tool" data-tool="${id}" title="${n} (${k})" aria-label="${n}"><svg viewBox="0 0 24 24">${IC[id]}</svg></button>`).join('')+
+  `<div class="sw">${COLORS.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}" aria-label="颜色 ${c}"></button>`).join('')}</div>`;
+function setTool(t){cancelPlacing();tool=t;svg.setAttribute('class','t-'+t);for(const b of document.querySelectorAll('.tool'))b.classList.toggle('on',b.dataset.tool===t);$('hint').textContent=HINT[t];mark=null;drawOv()}
+function syncSw(){const e=get([...sel][0]);const c=e&&e.color?e.color:curColor;for(const b of document.querySelectorAll('.sw button'))b.classList.toggle('on',b.dataset.c.toLowerCase()===String(c).toLowerCase())}
+$('rail').addEventListener('click',e=>{const t=e.target.closest('[data-tool]');if(t)return setTool(t.dataset.tool);
+  const c=e.target.closest('[data-c]');if(c){curColor=c.dataset.c;if(sel.size)act(()=>{for(const id of sel){const el=get(id);if(el&&el.type!=='axes')el.color=curColor}});syncSw()}});
+
+function mk(t,s){const id=uid();
+  if(t==='curve')return {id,type:'curve',x1:s.x,y1:s.y,cx:s.x,cy:s.y,x2:s.x,y2:s.y,label:'',color:curColor,w:2.5,dash:'solid',arrow:'none',ldx:0,ldy:0};
+  return {id,type:'line',x1:s.x,y1:s.y,x2:s.x,y2:s.y,label:'',color:curColor,w:t==='arrow'?2:2.5,dash:'solid',arrow:t==='arrow'?'end':'none',ldx:0,ldy:0}}
+function autoC(e){const dx=e.x2-e.x1,dy=e.y2-e.y1,s=dx>=0?1:-1;e.cx=r2((e.x1+e.x2)/2-dy*.25*s);e.cy=r2((e.y1+e.y2)/2+dx*.25*s)}
+function cancelPlacing(){if(!placing)return;const el=get(placing.id);
+  if(el&&el.type==='area'){el.pts.pop();finishArea();return}
+  if(el)S.els=S.els.filter(x=>x!==el);placing=null;sel.clear();end();render();renderProps()}
+function finishArea(){const el=get(placing.id);placing=null;
+  if(el){el.pts=el.pts.filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.5);
+    if(el.pts.length>1){const f=el.pts[0],l=el.pts[el.pts.length-1];if(Math.hypot(f[0]-l[0],f[1]-l[1])<.5)el.pts.pop()}
+    if(el.pts.length<3){S.els=S.els.filter(x=>x!==el);sel.clear()}}
+  mark=null;end();render();renderProps()}
+function nearHandle(e,p){let best=null,bd=11/Z;for(const [k,x,y] of hs(e)){const d=Math.hypot(x-p.x,y-p.y);if(d<bd){bd=d;best=[k,x,y]}}return best}
+function startHandle(id,key,p){const e=get(id);let hx,hy;
+  if(key==='L'){const l=lp(e);hx=l.x;hy=l.y-6}else{const h=hs(e).find(h=>h[0]===key);hx=h[1];hy=h[2]}
+  begin();drag={kind:'handle',id,key,off:[hx-p.x,hy-p.y],ctx:ctxFor(new Set([id]))}}
+
+/* ---------- pointer ---------- */
+svg.addEventListener('pointerdown',e=>{
+  if(e.button===2)return;
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  const p=pt(e);
+  if(e.button===1||tool==='pan'||spaceDown){drag={kind:'pan',sx:e.clientX,sy:e.clientY,v:{...V}};svg.classList.add('panning');return}
+  if(placing){const el=get(placing.id);
+    if(el.type==='area'){const n=el.pts.length,f=el.pts[0];
+      if(n>=4&&Math.hypot(p.x-f[0],p.y-f[1])<12/Z){el.pts.pop();finishArea();return}
+      const s=snapP(p,placing.ctx,e);el.pts[n-1]=[s.x,s.y];el.pts.push([s.x,s.y]);placing.key='v'+n;render();return}
+    const s=snapP(p,placing.ctx,e);setH(el,'p2',s.x,s.y);if(el.type==='curve')autoC(el);placing=null;mark=null;end();render();renderProps();return}
+  const hEl=e.target.closest('[data-h]'),eEl=e.target.closest('[data-id]');
+  if(hEl&&tool!=='erase'){const i=hEl.dataset.h.lastIndexOf('|');startHandle(hEl.dataset.h.slice(0,i),hEl.dataset.h.slice(i+1),p);return}
+  switch(tool){
+  case 'select':
+    if(eEl){const id=eEl.dataset.id,el=get(id);
+      if(e.shiftKey){sel.has(id)?sel.delete(id):sel.add(id);render();renderProps();return}
+      if(!sel.has(id))sel=new Set([id]);
+      const nh=sel.size===1&&el.type!=='area'&&el.type!=='axes'?nearHandle(el,p):null;
+      render();renderProps();
+      if(nh){startHandle(id,nh[0],p);return}
+      begin();const ids=[...sel];drag={kind:'move',ids,start:p,orig:ids.map(i=>clone(get(i))),ctx:ctxFor(new Set(ids))};return}
+    /* falls through to marquee */
+  case 'marquee':
+    if(!e.shiftKey)sel.clear();drag={kind:'marq',a:p,b:p,base:new Set(sel)};render();renderProps();return;
+  case 'erase':begin();drag={kind:'erase'};if(eEl){S.els=S.els.filter(x=>x.id!==eEl.dataset.id);sel.delete(eEl.dataset.id);render()}return;
+  case 'line':case 'arrow':case 'curve':{begin();const s=snapP(p,ctxFor(new Set()),e);const el=mk(tool,s);S.els.push(el);sel=new Set([el.id]);
+    drag={kind:'handle',id:el.id,key:'p2',off:[0,0],creating:true,ctx:ctxFor(new Set([el.id]))};mark=s;render();renderProps();return}
+  case 'point':{const s=snapP(p,ctxFor(new Set()),e);const el=Pt([s.x,s.y],{color:curColor==='#111111'?'#2563eb':curColor,guides:!!S.els.find(x=>x.type==='axes')});act(()=>{S.els.push(el);sel=new Set([el.id])});return}
+  case 'text':{const s=snapP(p,ctxFor(new Set()),e);const el=Tx(s.x,s.y,'文字',{color:curColor});act(()=>{S.els.push(el);sel=new Set([el.id])});setTool('select');setTimeout(()=>{const i=$('f_text');if(i){i.focus();i.select()}},30);return}
+  case 'area':{begin();const s=snapP(p,ctxFor(new Set()),e);const el=Ar([[s.x,s.y],[s.x,s.y]],curColor==='#111111'?'#06b6d4':curColor);
+    const i=S.els.findIndex(x=>x.type!=='axes');S.els.splice(i<0?S.els.length:i,0,el);sel=new Set([el.id]);placing={id:el.id,key:'v1',ctx:ctxFor(new Set([el.id]))};render();renderProps();return}
+  }
+});
+svg.addEventListener('pointermove',e=>{
+  const p=pt(e);updXY(p);
+  if(drag){
+    switch(drag.kind){
+    case 'pan':V.x=drag.v.x-(e.clientX-drag.sx)/Z;V.y=drag.v.y-(e.clientY-drag.sy)/Z;applyV();return;
+    case 'handle':{const el=get(drag.id);if(!el)return;const q={x:p.x+drag.off[0],y:p.y+drag.off[1]};
+      const s=drag.key==='L'?{x:q.x,y:q.y,kind:null}:snapP(q,drag.ctx,e);setH(el,drag.key,s.x,s.y);if(drag.creating&&el.type==='curve')autoC(el);mark=s;updXY(s);render();return}
+    case 'move':{let dx=p.x-drag.start.x,dy=p.y-drag.start.y;let s=null;
+      if(S.snap&&!e.altKey){let bd=12/Z,best=null;
+        for(const o of drag.orig)for(const h of hs(o)){if(h[0]==='c')continue;const x=h[1]+dx,y=h[2]+dy;for(const q of drag.ctx.pts){const d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=[q[0]-h[1],q[1]-h[2],q]}}}
+        if(best){dx=best[0];dy=best[1];s={x:best[2][0],y:best[2][1],kind:'pt'}}
+        else{const h=hs(drag.orig[0])[0];const g=gp({x:h[1]+dx,y:h[2]+dy},drag.ctx.origin);dx=g.x-h[1];dy=g.y-h[2];s={...g,kind:'grid'}}}
+      for(const o of drag.orig){const el=get(o.id);if(!el)continue;Object.assign(el,clone(o));mv(el,dx,dy)}mark=s;render();return}
+    case 'marq':{drag.b=p;const x1=Math.min(drag.a.x,p.x),x2=Math.max(drag.a.x,p.x),y1=Math.min(drag.a.y,p.y),y2=Math.max(drag.a.y,p.y);
+      sel=new Set(drag.base);if(x2-x1>2||y2-y1>2)for(const el of S.els)if(hs(el).every(([k,x,y])=>x>=x1&&x<=x2&&y>=y1&&y<=y2))sel.add(el.id);render();return}
+    case 'erase':{const t=document.elementFromPoint(e.clientX,e.clientY);const g=t&&t.closest&&t.closest('#Le [data-id]');if(g){S.els=S.els.filter(x=>x.id!==g.dataset.id);sel.delete(g.dataset.id);render()}return}
+    }
+  }
+  if(placing){const el=get(placing.id);if(!el)return;const s=snapP(p,placing.ctx,e);setH(el,placing.key,s.x,s.y);if(el.type==='curve')autoC(el);mark=s;updXY(s);render();return}
+  if(['line','arrow','curve','point','text','area'].includes(tool)){if(!hc)hc=ctxFor(new Set());mark=snapP(p,hc,e);updXY(mark);drawOv()}
+});
+function up(){if(!drag)return;const d=drag;drag=null;svg.classList.remove('panning');
+  if(d.kind==='pan')return;
+  if(d.kind==='handle'&&d.creating){const el=get(d.id);if(el&&Math.hypot(el.x2-el.x1,el.y2-el.y1)<4){placing={id:d.id,key:'p2',ctx:d.ctx};return}}
+  if(d.kind==='marq'){render();renderProps();drawOv();return}
+  mark=null;end();render();renderProps()}
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('pointerleave',()=>{if(!drag&&!placing){mark=null;drawOv()}});
+svg.addEventListener('dblclick',e=>{
+  if(placing){const el=get(placing.id);if(el&&el.type==='area'){el.pts.pop();finishArea()}return}
+  if(tool==='select'&&e.target.closest('[data-id]')){const i=document.querySelector('#props input[type=text],#props input:not([type])');if(i){i.focus();i.select()}}});
+svg.addEventListener('wheel',e=>{e.preventDefault();
+  if(e.ctrlKey||e.metaKey)zoomAt(pt(e),Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0025)));
+  else{V.x+=e.deltaX/Z;V.y+=e.deltaY/Z;applyV()}},{passive:false});
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+function updXY(p){const [ox,oy]=gO();const k=p.kind?{pt:' · 吸到点',line:' · 吸到线',grid:' · 网格'}[p.kind]:'';$('xy').textContent=`x ${r2(p.x-ox)} · y ${r2(oy-p.y)}${k||''}`}
+
+/* ---------- keyboard ---------- */
+function dupSel(off){const add=[...sel].map(get).filter(Boolean).map(o=>{const c=clone(o);c.id=uid();mv(c,off,off);return c});if(!add.length)return;act(()=>{S.els.push(...add);sel=new Set(add.map(a=>a.id))})}
+addEventListener('keydown',e=>{
+  const t=e.target;if(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)return;
+  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(mod&&k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
+  if(mod&&k==='y'){e.preventDefault();doRedo();return}
+  if(mod&&k==='d'){e.preventDefault();dupSel(S.grid*2);return}
+  if(mod&&k==='a'){e.preventDefault();sel=new Set(S.els.map(x=>x.id));render();renderProps();return}
+  if(mod&&k==='c'){clip=[...sel].map(get).filter(Boolean).map(clone);return}
+  if(mod&&k==='v'){if(clip&&clip.length){const add=clip.map(o=>{const c=clone(o);c.id=uid();mv(c,S.grid*2,S.grid*2);return c});clip=add.map(clone);act(()=>{S.els.push(...add);sel=new Set(add.map(a=>a.id))})}return}
+  if(e.key==='Delete'||e.key==='Backspace'){if(sel.size){e.preventDefault();act(()=>{S.els=S.els.filter(x=>!sel.has(x.id));sel.clear()})}return}
+  if(e.key==='Escape'){if(placing)cancelPlacing();else{sel.clear();render();renderProps()}return}
+  if(e.key==='Enter'&&placing){const el=get(placing.id);if(el&&el.type==='area'){el.pts.pop();finishArea()}return}
+  if(e.key.startsWith('Arrow')&&sel.size){e.preventDefault();const st=e.shiftKey?1:S.grid;const dx=e.key==='ArrowLeft'?-st:e.key==='ArrowRight'?st:0,dy=e.key==='ArrowUp'?-st:e.key==='ArrowDown'?st:0;act(()=>{for(const id of sel){const el=get(id);if(el)mv(el,dx,dy)}});return}
+  if(e.key===' '){e.preventDefault();if(!spaceDown){spaceDown=true;svg.classList.add('panning')}return}
+  if(mod)return;
+  if(k==='g'){S.showGrid=!S.showGrid;syncBar();save();render();return}
+  if(k==='s'){S.snap=!S.snap;syncBar();save();return}
+  if(k==='='||k==='+'){zoomAt(center(),1.25);return}
+  if(k==='-'){zoomAt(center(),.8);return}
+  if(k==='0'){fit();return}
+  const tt=TOOLS.find(x=>x[1].toLowerCase()===k);if(tt)setTool(tt[0]);
+});
+addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;if(!drag)svg.classList.remove('panning')}});
+
+/* ---------- properties panel ---------- */
+const DASH=[['solid','实线'],['dashed','虚线'],['dotted','点线']],ARR=[['none','无'],['end','终点'],['both','两端']];
+const STY=[['w','粗细','num',.5,10,.5],['dash','线型','sel',DASH],['arrow','箭头','sel',ARR]];
+const F={
+  line:[['label','标签（P_1 = 下标）','text'],...STY,['@p1','起点'],['@p2','终点']],
+  curve:[['label','标签','text'],...STY,['@p1','起点'],['@c','控制点'],['@p2','终点']],
+  point:[['label','点标签','text'],['xl','横轴标签','text'],['yl','纵轴标签','text'],['guides','画虚线到坐标轴','chk'],['r','大小','num',2,14,1],['@p','位置']],
+  text:[['text','文字','text'],['size','字号','num',10,64,1],['bold','粗体','chk'],['@p','位置']],
+  area:[['op','透明度','range',.05,.9,.05]],
+  axes:[['xl','横轴名称','text'],['yl','纵轴名称','text'],['w','长度','num',40,1000,10],['h','高度','num',40,700,10]]
+};
+const TN={axes:'坐标轴',line:'直线',curve:'曲线',point:'点',text:'文字',area:'阴影区域'};
+function field(f,e){const [k,lab,kind,a,b,st]=f;
+  if(k[0]==='@'){const hk=k.slice(1),h=hs(e).find(x=>x[0]===hk);const [ox,oy]=gO();return `<div class="xy"><span>${lab}</span><input type="number" step="any" data-k="${k}" data-ax="x" aria-label="${lab} x" value="${r2(h[1]-ox)}"><input type="number" step="any" data-k="${k}" data-ax="y" aria-label="${lab} y" value="${r2(oy-h[2])}"></div>`}
+  const v=e[k];
+  if(kind==='text')return `<label>${lab}<input type="text" id="f_${k}" data-k="${k}" value="${esc(v??'')}" autocomplete="off"></label>`;
+  if(kind==='num')return `<label>${lab}<input type="number" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${v??''}"></label>`;
+  if(kind==='range')return `<label>${lab}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${v??.35}"></label>`;
+  if(kind==='sel')return `<label>${lab}<select data-k="${k}">${a.map(([o,n])=>`<option value="${o}"${o===v?' selected':''}>${n}</option>`).join('')}</select></label>`;
+  if(kind==='chk')return `<label class="ck"><input type="checkbox" data-k="${k}"${v?' checked':''}>${lab}</label>`;
+}
+function renderProps(){const box=$('props');const ids=[...sel].filter(get);syncSw();
+  if(!ids.length){box.hidden=true;box.innerHTML='';return}
+  const e=get(ids[0]),many=ids.length>1;box.hidden=false;
+  const fs=many?STY.slice(0,2):F[e.type];
+  box.innerHTML=`<div class="ph"><b>${many?ids.length+' 个对象':TN[e.type]}</b><button data-act="close" aria-label="关闭">×</button></div>`+fs.map(f=>field(f,e)).join('')+
+    `<div class="pa"><button data-act="front">移到最上层</button><button data-act="back">移到最下层</button><button data-act="dup">复制</button><button data-act="del" class="danger">删除</button></div>`+
+    (!many&&hasLabel(e)?'<div class="hint">拖动橙色圆点可移动标签</div>':'');
+}
+function syncProps(){const box=$('props');if(box.hidden||box.contains(document.activeElement))return;const e=get([...sel][0]);if(!e)return;const [ox,oy]=gO();
+  for(const i of box.querySelectorAll('input[data-ax]')){const h=hs(e).find(x=>x[0]===i.dataset.k.slice(1));if(h)i.value=r2(i.dataset.ax==='x'?h[1]-ox:oy-h[2])}}
+function applyField(t){const k=t.dataset.k;
+  for(const id of sel){const el=get(id);if(!el)continue;
+    if(k[0]==='@'){const hk=k.slice(1),h=hs(el).find(x=>x[0]===hk);if(!h)continue;const v=parseFloat(t.value);if(!Number.isFinite(v))continue;const [ox,oy]=gO();setH(el,hk,t.dataset.ax==='x'?ox+v:h[1],t.dataset.ax==='y'?oy-v:h[2]);continue}
+    if(!(k in el)&&!(F[el.type]||[]).some(f=>f[0]===k))continue;
+    if(t.type==='checkbox')el[k]=t.checked;else if(t.type==='number'||t.type==='range'){const v=parseFloat(t.value);if(Number.isFinite(v))el[k]=v}else el[k]=t.value}}
+const pr=$('props');
+pr.addEventListener('focusin',e=>{if(e.target.dataset.k)begin()});
+pr.addEventListener('focusout',e=>{if(e.target.dataset.k)end()});
+pr.addEventListener('input',e=>{if(!e.target.dataset.k)return;begin();applyField(e.target);hc=null;render()});
+pr.addEventListener('change',e=>{if(e.target.dataset.k&&e.target.type!=='text'&&e.target.type!=='number'){end();if(document.activeElement===e.target)begin()}});
+pr.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur();if(e.key==='Escape')e.target.blur()});
+pr.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const v=a.dataset.act;
+  if(v==='close'){sel.clear();render();renderProps();return}
+  if(v==='del')act(()=>{S.els=S.els.filter(x=>!sel.has(x.id));sel.clear()});
+  if(v==='dup')dupSel(S.grid*2);
+  if(v==='front')act(()=>{const m=S.els.filter(x=>sel.has(x.id));S.els=S.els.filter(x=>!sel.has(x.id)).concat(m)});
+  if(v==='back')act(()=>{const m=S.els.filter(x=>sel.has(x.id));S.els=m.concat(S.els.filter(x=>!sel.has(x.id)))});
+});
+
+/* ---------- card + bar ---------- */
+function syncCard(){$('ttl').value=S.title||'';$('cap').value=S.caption||''}
+for(const [id,k] of [['ttl','title'],['cap','caption']]){const i=$(id);i.addEventListener('focus',begin);i.addEventListener('blur',end);i.addEventListener('input',()=>{begin();S[k]=i.value});i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()})}
+$('grid').innerHTML=GRIDS.map(g=>`<option value="${g}">${g}px 网格</option>`).join('');
+function syncBar(){$('grid').value=S.grid;$('showg').checked=S.showGrid;$('snap').checked=S.snap}
+$('grid').onchange=e=>{S.grid=+e.target.value;save();hc=null;render()};
+$('showg').onchange=e=>{S.showGrid=e.target.checked;save();render()};
+$('snap').onchange=e=>{S.snap=e.target.checked;save()};
+$('zin').onclick=()=>zoomAt(center(),1.25);$('zout').onclick=()=>zoomAt(center(),.8);$('zfit').onclick=fit;
+$('undo').onclick=doUndo;$('redo').onclick=doRedo;
+$('tpl').onchange=e=>{const v=e.target.value;e.target.value='';if(!PRESETS[v])return;cancelPlacing();act(()=>{const p=PRESETS[v]();S.title=p.title;S.caption=p.caption;S.els=p.els;sel.clear()});syncCard();toast('已载入模板，可 Ctrl+Z 撤销')};
+
+/* ---------- export ---------- */
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+function exportSVG(){const top=S.title?64:16,bot=S.caption?56:16,th=H+top+bot;const z=Z;Z=1;const body=S.els.map(e=>drawEl(e,{clean:true})).join('');Z=z;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${th}" viewBox="0 ${-top} ${W} ${th}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect x="0" y="${-top}" width="${W}" height="${th}" fill="#fff"/>`+
+    (S.title?`<text x="32" y="${-top+42}" font-size="26" font-weight="700" fill="#111">${esc(S.title)}</text>`:'')+body+
+    (S.caption?`<text x="32" y="${H+34}" font-size="18" fill="#333">${esc(S.caption)}</text>`:'')+`</svg>`}
+const fname=ext=>(String(S.title||'diagram').replace(/[\\/:*?"<>|]+/g,'').trim()||'diagram')+'.'+ext;
+let dl=null;
+async function saveFile(name,data){if(!dl){toast('这个视图不能下载，可以用「复制 SVG」');return}
+  try{await dl.save({filename:name,data});toast('已保存 '+name)}catch(e){if(e&&e.code==='declined')return;toast('下载失败'+(e&&e.code?'：'+e.code:''))}}
+$('dlsvg').onclick=()=>saveFile(fname('svg'),exportSVG());
+$('dlpng').onclick=async()=>{try{const url=URL.createObjectURL(new Blob([exportSVG()],{type:'image/svg+xml'}));const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;
+  const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);URL.revokeObjectURL(url);const b=await new Promise(r=>c.toBlob(r,'image/png'));await saveFile(fname('png'),b)}catch(e){toast('PNG 生成失败')}};
+$('copysvg').onclick=()=>navigator.clipboard.writeText(exportSVG()).then(()=>toast('SVG 已复制'),()=>toast('复制失败'));
+
+/* ---------- Claude chat ---------- */
+const RULES=`You are the drawing engine inside an IB Economics diagram editor. The person chats with you; you change the diagram by returning JSON.
+Reply with ONLY one JSON object: {"reply": "<short message to the person, in the language they write in>", "diagram": <the complete new diagram, or null if nothing should change>}.
+Diagram: {"title": string, "caption": string, "els": [elements]}. Array order is drawing order (put areas right after the axes so lines draw on top).
+Artboard: 1000 wide x 700 tall. SVG coordinates: x to the right, y DOWNWARD. All coordinates are absolute artboard px.
+Element types:
+- axes: {"id","type":"axes","x","y","w","h","xl","yl"} — origin (x,y), x-axis length w, y-axis height h, xl = x-axis title, yl = y-axis title. Normally exactly one: origin (100,600), w 820, h 520.
+- line: {"id","type":"line","x1","y1","x2","y2","label","color","w","dash","arrow"} — straight line or straight-line curve (D, S, MSC, MPB, AD, SRAS, LRAS vertical, price floor/ceiling horizontal). w = stroke width (2.5 default), dash "solid"|"dashed"|"dotted", arrow "none"|"end"|"both" (use arrows for shifts). The label is drawn just past the (x2,y2) end, so put (x2,y2) at the end where the label belongs (usually the right end).
+- curve: {"id","type":"curve","x1","y1","cx","cy","x2","y2", plus the line style fields} — quadratic Bézier with control point (cx,cy). For MC, AC, AVC, PPC, Lorenz curve, Phillips curve, Laffer curve.
+- point: {"id","type":"point","x","y","label","color","r":5,"guides":true|false,"xl","yl"} — a dot. guides draws dashed lines straight down and left to the axes; xl is the label written under the x-axis at the point's x (e.g. "Q_1"), yl the label left of the y-axis at its y (e.g. "P_1").
+- text: {"id","type":"text","x","y","text","color","size":18,"bold":false} — (x,y) is the left baseline.
+- area: {"id","type":"area","pts":[[x,y],...],"color","op":0.35} — shaded polygon: surplus, welfare loss, tax revenue, shortage, etc.
+In labels and text, _ makes a subscript and ^ a superscript: "P_1", "Q_{max}", "x^2".
+Rules:
+- Return the WHOLE diagram every time you change anything. Keep the ids, coordinates and styles of elements the person did not ask to change.
+- Compute intersections exactly (line-line intersection algebra) and put points and area vertices precisely on the lines and axes, rounded to 0.01.
+- Keep all lines inside the axes box (x between origin x and x+w, y between origin y-h and origin y). Leave room for labels at line ends; no overlapping labels.
+- Prefer endpoints whose offsets from the axes origin are multiples of the grid size given in the editor state.
+- Colours: #111111 black (demand, default), #ef4444 red, #22c55e green, #3b82f6 blue, #f59e0b amber, #8b5cf6 purple, #06b6d4 cyan (areas). Equilibrium points: #2563eb with guides true and axis labels.
+- Follow IB conventions: Price/Quantity axes for micro, Average price level / Real GDP for macro; label every curve.
+- If the person only asks a question, answer in "reply" and set "diagram" to null.`;
+let sample=null,busy=null,msgs=[];
+try{const m=JSON.parse(localStorage.getItem(CKEY)||'[]');if(Array.isArray(m))msgs=m.filter(x=>x&&(x.role==='user'||x.role==='assistant')&&typeof x.text==='string').slice(-40)}catch(e){}
+const SUG=['画一个供需图，均衡点标 P_e 和 Q_e','需求右移到 D_2，标出新均衡并画箭头','加一条每单位的间接税，阴影标出税收和无谓损失','把这张图改成负消费外部性（MPB > MSB）','画垄断：AR=D、MR、MC、AC，标出超额利润','画 AD/AS 图，展示通胀缺口'];
+function saveChat(){try{localStorage.setItem(CKEY,JSON.stringify(msgs.slice(-40)))}catch(e){}}
+function renderChat(){const box=$('msgs');box.textContent='';
+  if(!msgs.length){const d=document.createElement('div');d.className='intro';d.innerHTML='<b>告诉我要画什么或改什么。</b><br>我能看到左边整张图（包括你选中的对象），改完直接画到画布上，随时可以 Ctrl+Z 撤销。';box.append(d)}
+  for(const m of msgs){const d=document.createElement('div');d.className='m '+m.role+(m.pending?' pending':'')+(m.err?' err':'');d.textContent=m.text;
+    if(m.prev&&!m.pending){const b=document.createElement('button');b.className='rv';b.textContent='撤回这次修改';b.onclick=()=>{cancelPlacing();act(()=>{const o=JSON.parse(m.prev);S.title=o.title;S.caption=o.caption;S.els=o.els;sel.clear()});syncCard();toast('已恢复到修改前')};d.append(b)}
+    box.append(d)}
+  box.scrollTop=box.scrollHeight;
+  $('sugg').innerHTML=msgs.length?'':SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
+}
+$('sugg').onclick=e=>{const b=e.target.closest('button');if(b){$('cin').value=b.textContent;send()}};
+const ERR={not_granted:'你没有允许这个页面使用 Claude。',sampling_disabled:'这个账户现在不能使用 Claude。',not_declared:'这个页面没有开启 Claude。',capability_disabled:'这个视图里不能使用 Claude。',capability_removed:'这个视图里不能使用 Claude。',rate_limited:'请求太频繁或额度已用完，过一会儿再试。',session_expired:'登录已过期，请重新登录 Claude。',refused:'Claude 没有处理这个请求，换个说法试试。',invalid_json:'Claude 的回复格式不对，再发一次试试。',empty_completion:'Claude 没有回复，换个说法试试。',prompt_too_large:'图太复杂了，删掉一些对象再试。'};
+const FATAL=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
+function chatOff(msg){$('cdot').className='dot';$('cin').disabled=true;$('csend').disabled=true;$('cin').placeholder=msg}
+async function send(){
+  const text=$('cin').value.trim();if(!text||busy)return;
+  if(!sample){toast('Claude 还没连上');return}
+  cancelPlacing();end();
+  const hist=msgs.filter(m=>!m.err&&!m.pending).slice(-10).map(m=>({role:m.role,content:m.text}));
+  const state=JSON.stringify({title:S.title,caption:S.caption,els:S.els});
+  const turns=[{role:'user',content:RULES},...hist,{role:'user',content:`${text}\n\n---\nEditor state: grid = ${S.grid}px (measured from the axes origin). Selected element ids: ${JSON.stringify([...sel])}.\nCurrent diagram:\n${state}`}];
+  msgs.push({role:'user',text});const m={role:'assistant',text:'思考中…',pending:true};msgs.push(m);$('cin').value='';renderChat();
+  const ctl=new AbortController();busy=ctl;$('cstop').hidden=false;$('csend').disabled=true;
+  try{
+    const r=await sample.json(turns,{signal:ctl.signal,cache:false,onText:({text})=>{m.text='正在画图… '+text.length+' 字';const last=$('msgs').lastElementChild;if(last)last.textContent=m.text}});
+    m.pending=false;m.text=String((r&&r.reply)||'好了。').slice(0,4000);
+    if(r&&r.diagram&&typeof r.diagram==='object'&&Array.isArray(r.diagram.els)){
+      const els=cleanAll(r.diagram.els);
+      if(els.length){m.prev=snapStr();act(()=>{S.els=els;if(typeof r.diagram.title==='string')S.title=r.diagram.title.slice(0,200);if(typeof r.diagram.caption==='string')S.caption=r.diagram.caption.slice(0,300);sel=new Set([...sel].filter(get))});syncCard()}
+      else m.text+='\n（返回的图形无法读取，画布没有改动）'}
+  }catch(err){m.pending=false;const c=err&&err.code;
+    if(c==='cancelled'){m.text='已停止。';m.err=true}
+    else{m.text=ERR[c]||'连接出错了，再试一次。';m.err=true;if(FATAL.includes(c))chatOff(ERR[c])}}
+  finally{busy=null;$('cstop').hidden=true;if(!$('cin').disabled)$('csend').disabled=false;saveChat();renderChat()}
+}
+$('cf').onsubmit=e=>{e.preventDefault();send()};
+$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$('cstop').onclick=()=>busy&&busy.abort();
+$('cclr').onclick=()=>{if(busy)busy.abort();msgs=[];saveChat();renderChat()};
+
+/* ---------- start ---------- */
+syncCard();syncBar();setTool('select');updUR();renderChat();render();
+if(window.claude&&claude.use){
+  claude.use('sample').then(s=>{sample=s;if(s)$('cdot').className='dot ok';else chatOff('这个视图里不能使用 Claude')},()=>chatOff('这个视图里不能使用 Claude'));
+  claude.use('downloads').then(d=>{dl=d},()=>{});
+}else chatOff('在 Claude 里打开这个页面才能和 Claude 对话');
+}
+</script>
+</body>
+</html>

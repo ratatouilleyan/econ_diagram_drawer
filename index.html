@@ -103,15 +103,104 @@ main{display:grid;grid-template-columns:62px minmax(0,1fr) 380px;min-height:0}
 .crow small{color:var(--mute);margin-right:auto;font-size:12px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0c1222;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
+#home{height:100vh;height:100dvh;overflow:auto}
+.hh{display:flex;align-items:center;gap:12px;padding:12px max(16px,calc((100% - 1240px)/2));background:var(--pane);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.hh .logo small{display:block;font:400 12px Inter,sans-serif;color:var(--mute)}
+.hm{max-width:1240px;margin:0 auto;padding:28px 16px 60px}
+.hm h1{font:600 clamp(30px,4vw,44px)/1.05 'Space Grotesk',sans-serif;margin:0 0 8px}
+.hm .sub{color:var(--mute);margin:0 0 22px}
+.hbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.hbar input{flex:1;min-width:200px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--pane);font-size:16px}
+.hbar .btn{height:44px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--pane)}
+.seg button{width:46px;height:42px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.seg button.on{background:var(--accs);color:var(--acc)}
+.seg svg,.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.side{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:8px}
+.side h3{font:600 15px Inter,sans-serif;margin:6px 10px 8px;display:flex;gap:8px;align-items:center}
+.pi{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:0 4px 0 12px;border:0;background:none;border-radius:8px;cursor:pointer;text-align:left;font-size:15px}
+.pi:hover{background:var(--in)}
+.pi.on{background:var(--accs);color:var(--acc);font-weight:600}
+.pi span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi .n{margin-left:auto;font-size:12px;color:var(--mute);background:var(--in);border-radius:10px;padding:1px 8px;font-weight:500;flex:none}
+.pi .pm{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;color:var(--mute);flex:none;font-size:18px}
+.pi .pm:hover{background:var(--line)}
+.addp{width:100%;height:42px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;color:var(--mute);margin-top:6px;font-size:14px}
+.addp:hover{color:var(--acc)}
+.ghead{font:600 18px Inter,sans-serif;margin:0 0 14px}
+.ghead span{color:var(--mute);font-weight:400}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.gc{background:var(--pane);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;padding:0;font:inherit;color:inherit}
+.gc:hover{border-color:var(--acc);box-shadow:0 6px 20px #1240e01f}
+.gc .th{aspect-ratio:10/7;background:#fff;border-bottom:1px solid var(--line)}
+.th svg{width:100%;height:100%;display:block}
+.gc .gi{padding:10px 8px 12px 12px;display:flex;gap:6px;align-items:flex-start}
+.gc .gi>div{flex:1}
+.gc b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc small{color:var(--mute);font-size:13px}
+.gc .more{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:18px;flex:none;color:var(--mute)}
+.gc .more:hover{background:var(--in);color:var(--ink)}
+.nc{border:2px dashed var(--line);background:transparent;align-items:center;justify-content:center;min-height:220px;gap:10px;color:var(--mute);font-weight:500}
+.nc i{width:52px;height:52px;border-radius:12px;background:var(--pane);display:grid;place-items:center;font-size:28px;font-style:normal}
+.cards.list{grid-template-columns:minmax(0,1fr);gap:8px}
+.cards.list .gc{flex-direction:row;align-items:center}
+.cards.list .th{width:100px;flex:none;border-bottom:0;border-right:1px solid var(--line)}
+.cards.list .gi{flex:1;align-items:center}
+.cards.list .nc{min-height:60px;flex-direction:row}
+.cards.list .nc i{width:36px;height:36px;font-size:20px}
+.empty{color:var(--mute);padding:24px 4px}
+.note{font-size:13px;color:var(--mute)}
+.sst{font-size:12px;color:var(--mute);white-space:nowrap}
+#menu{position:fixed;z-index:20;background:var(--pane);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0c122233;padding:5px;min-width:190px}
+#menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:7px;cursor:pointer;font-size:14px}
+#menu button:hover{background:var(--in)}
+#menu .dng{color:#d22a3a}
+#modal{position:fixed;inset:0;background:#0c122270;display:grid;place-items:center;z-index:30;padding:16px}
+.mbox{background:var(--pane);border-radius:14px;padding:20px;width:min(460px,100%);box-shadow:0 20px 50px #0c122240;max-height:90vh;overflow:auto}
+.mbox.wide{width:min(720px,100%)}
+.mbox h3{margin:0 0 8px;font:600 20px 'Space Grotesk',sans-serif}
+.mbox p{color:var(--mute);margin:0 0 12px}
+.mbox input,.mbox select{width:100%;height:44px;border:1px solid var(--line);border-radius:9px;padding:0 12px;background:var(--in);font-size:16px}
+.mb{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.btn.dng{background:#d22a3a;color:#fff;border-color:#d22a3a}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:6px}
+.tpls button{border:1px solid var(--line);border-radius:10px;background:var(--pane);padding:6px 6px 8px;cursor:pointer;font-size:14px;font-weight:500}
+.tpls button:hover{border-color:var(--acc)}
+.tpls svg{width:100%;aspect-ratio:10/7;display:block;background:#fff;border-radius:6px;margin-bottom:6px;border:1px solid var(--line)}
+@media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1100px){main{grid-template-columns:62px minmax(0,1fr) 320px}.hide-m{display:none}}
-@media(max-width:900px){body{overflow:auto}#app{height:auto}main{grid-template-columns:54px minmax(0,1fr);grid-template-rows:72vh auto}#chat{grid-column:1/-1;height:540px;border-left:0;border-top:1px solid var(--line)}.hide-s{display:none}#props{width:210px;top:20px;right:20px}#wrap{padding:8px}#rail .tool{width:42px;height:42px}#hint{display:none}}
+@media(max-width:900px){body{overflow:auto}#app,#home{height:auto}main{grid-template-columns:54px minmax(0,1fr);grid-template-rows:72vh auto}#chat{grid-column:1/-1;height:540px;border-left:0;border-top:1px solid var(--line)}.hide-s{display:none}#props{width:210px;top:20px;right:20px}#wrap{padding:8px}#rail .tool{width:42px;height:42px}#hint{display:none}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
-<div id="app">
+<div id="home">
+<div class="hh">
+  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><div>EconGraph<small>Economics diagram studio</small></div></div>
+  <button class="btn pri" id="hnew"><svg class="ico" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 5v14M5 12h14"/></svg>New graph</button>
+</div>
+<div class="hm">
+  <h1>Your graphs</h1>
+  <p class="sub" id="hsub">Create, edit and organise your economics diagrams.</p>
+  <div class="hbar">
+    <input id="hq" type="search" placeholder="Search graphs…" aria-label="Search graphs" autocomplete="off">
+    <div class="seg" role="group" aria-label="View">
+      <button id="vgrid" aria-label="Grid view" title="Grid view"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></button>
+      <button id="vlist" aria-label="List view" title="List view"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+    </div>
+    <button class="btn" id="hproj"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>New project</button>
+  </div>
+  <div class="hgrid">
+    <aside class="side" id="side"></aside>
+    <section><h2 class="ghead" id="ghead"></h2><div class="cards" id="cards"></div></section>
+  </div>
+</div>
+</div>
+<div id="app" hidden>
 <header>
-  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><span class="hide-s">EconGraph</span></div>
+  <button class="btn" id="back" title="All graphs" aria-label="All graphs"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span class="hide-s">All graphs</span></button>
+  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><span class="hide-s">EconGraph</span><span class="sst" id="sst"></span></div>
   <select id="tpl" class="btn" aria-label="Templates">
     <option value="">Templates…</option>
     <option value="sd">Supply and demand</option>
@@ -163,6 +252,8 @@ main{display:grid;grid-template-columns:62px minmax(0,1fr) 380px;min-height:0}
 </main>
 </div>
 <div id="toast" role="status"></div>
+<div id="menu" hidden></div>
+<div id="modal" hidden></div>
 <script>
 {
 const W=1000,H=700,KEY='econgraph-editor-v1',CKEY='econgraph-chat-v1';
@@ -222,16 +313,22 @@ const PRESETS={
 };
 
 /* ---------- state ---------- */
-let S=null;
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.els))S={title:String(o.title??''),caption:String(o.caption??''),els:cleanAll(o.els),grid:GRIDS.includes(o.grid)?o.grid:10,showGrid:o.showGrid!==false,snap:o.snap!==false}}catch(e){}
-if(!S)S={...PRESETS.ext(),grid:10,showGrid:true,snap:true};
+const LKEY='econgraph-lib-v1';
+function cleanGraph(o){if(!o||typeof o!=='object')return null;return {title:String(o.title??'').slice(0,200),caption:String(o.caption??'').slice(0,300),els:cleanAll(o.els),grid:GRIDS.includes(o.grid)?o.grid:10,showGrid:o.showGrid!==false,snap:o.snap!==false,project:typeof o.project==='string'?o.project.slice(0,40):'',updated:Number.isFinite(+o.updated)?+o.updated:Date.now(),synced:!!o.synced}}
+const cleanProjects=a=>(Array.isArray(a)?a:[]).filter(p=>p&&/^[\w-]{1,40}$/.test(p.id)).map(p=>({id:p.id,name:String(p.name??'Project').slice(0,80)||'Project'}));
+const gid=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let lib={graphs:{},projects:[]},curId=null;
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(lib))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem(LKEY)||'null');if(o&&o.graphs&&typeof o.graphs==='object'){for(const [id,g] of Object.entries(o.graphs)){const c=/^[\w-]{1,40}$/.test(id)&&cleanGraph(g);if(c)lib.graphs[id]=c}lib.projects=cleanProjects(o.projects)}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.els)){const id=gid();lib.graphs[id]=cleanGraph({...o,updated:Date.now()});const c=localStorage.getItem(CKEY);if(c)localStorage.setItem(CKEY+'-'+id,c);saveLocal();localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}}catch(e){}
+let S={title:'',caption:'',els:[],grid:10,showGrid:true,snap:true};
 let sel=new Set(),tool='select',curColor='#111111',Z=1,V={x:0,y:0,w:W,h:H},fitted=false;
 let drag=null,placing=null,mark=null,spaceDown=false,hc=null,clip=null;
 let undoS=[],redoS=[],pending=null;
 const get=id=>S.els.find(e=>e.id===id);
 const gO=()=>{const a=S.els.find(e=>e.type==='axes');return a?[a.x,a.y]:[0,0]};
 const snapStr=()=>JSON.stringify({title:S.title,caption:S.caption,els:S.els});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let saveT=0;function save(){if(!curId||lib.graphs[curId]!==S)return;S.updated=Date.now();S.synced=false;saveLocal();clearTimeout(saveT);saveT=setTimeout(()=>{saveT=0;pushGraph(curId)},700);setStatus()}
 function begin(){if(pending==null)pending=snapStr()}
 function end(){if(pending==null)return;const now=snapStr();if(now!==pending){undoS.push(pending);if(undoS.length>300)undoS.shift();redoS=[];save()}pending=null;updUR()}
 function act(fn){begin();fn();end();render();renderProps()}
@@ -320,7 +417,7 @@ function drawEl(e,o={}){
     if(e.arrow==='both')s+=head(bx,by,e.x1,e.y1,c,w);
     if(e.label){const l=lp(e);s+=rich(e.label,l.x,l.y,{color:c,anchor:l.a,bold:true})}
     break}
-  case 'point':{const a=S.els.find(q=>q.type==='axes');
+  case 'point':{const a=(o.els||S.els).find(q=>q.type==='axes');
     if(e.guides&&a)s+=`<path d="M${e.x} ${e.y}V${a.y}M${e.x} ${e.y}H${a.x}" fill="none" stroke="#8a8f9c" stroke-width="1.3" stroke-dasharray="5 4"/>`;
     if(a&&e.xl)s+=rich(e.xl,e.x,a.y+24,{anchor:'middle',size:17});
     if(a&&e.yl)s+=rich(e.yl,a.x-10,e.y+6,{anchor:'end',size:17});
@@ -479,6 +576,7 @@ function updXY(p){const [ox,oy]=gO();const k=p.kind?{pt:' · snapped to point',l
 /* ---------- keyboard ---------- */
 function dupSel(off){const add=[...sel].map(get).filter(Boolean).map(o=>{const c=clone(o);c.id=uid();mv(c,off,off);return c});if(!add.length)return;act(()=>{S.els.push(...add);sel=new Set(add.map(a=>a.id))})}
 addEventListener('keydown',e=>{
+  if($('app').hidden||!$('modal').hidden)return;
   const t=e.target;if(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)return;
   const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
   if(mod&&k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
@@ -566,6 +664,7 @@ $('tpl').onchange=e=>{const v=e.target.value;e.target.value='';if(!PRESETS[v])re
 
 /* ---------- export ---------- */
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+function thumb(g,vb='40 40 940 640'){const z=Z;Z=1;const b=g.els.map(e=>drawEl(e,{clean:true,els:g.els})).join('');Z=z;return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" aria-hidden="true">${b}</svg>`}
 function exportSVG(){const top=S.title?64:16,bot=S.caption?56:16,th=H+top+bot;const z=Z;Z=1;const body=S.els.map(e=>drawEl(e,{clean:true})).join('');Z=z;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${th}" viewBox="0 ${-top} ${W} ${th}" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><rect x="0" y="${-top}" width="${W}" height="${th}" fill="#fff"/>`+
     (S.title?`<text x="32" y="${-top+42}" font-size="26" font-weight="700" fill="#111">${esc(S.title)}</text>`:'')+body+
@@ -602,9 +701,9 @@ Rules:
 - Follow IB conventions: Price/Quantity axes for micro, Average price level / Real GDP for macro; label every curve.
 - If the person only asks a question, answer in "reply" and set "diagram" to null.`;
 let sample=null,busy=null,msgs=[];
-try{const m=JSON.parse(localStorage.getItem(CKEY)||'[]');if(Array.isArray(m))msgs=m.filter(x=>x&&(x.role==='user'||x.role==='assistant')&&typeof x.text==='string').slice(-40)}catch(e){}
+function loadChat(){msgs=[];try{const m=JSON.parse(localStorage.getItem(CKEY+'-'+curId)||'[]');if(Array.isArray(m))msgs=m.filter(x=>x&&(x.role==='user'||x.role==='assistant')&&typeof x.text==='string').slice(-40)}catch(e){}}
 const SUG=['Draw supply and demand with equilibrium P_e and Q_e','Shift demand right to D_2, mark the new equilibrium and add an arrow','Add a per-unit indirect tax; shade tax revenue and welfare loss','Turn this into a negative consumption externality (MPB > MSB)','Draw a monopoly: AR = D, MR, MC, AC, with abnormal profit shaded','Draw AD/AS showing an inflationary gap'];
-function saveChat(){try{localStorage.setItem(CKEY,JSON.stringify(msgs.slice(-40)))}catch(e){}}
+function saveChat(){if(!curId)return;try{localStorage.setItem(CKEY+'-'+curId,JSON.stringify(msgs.slice(-40)))}catch(e){}}
 function renderChat(){const box=$('msgs');box.textContent='';
   if(!msgs.length){const d=document.createElement('div');d.className='intro';d.innerHTML='<b>Tell me what to draw or change.</b><br>I can see the whole graph on the left, including what you have selected. My changes go straight onto the canvas, and Ctrl+Z undoes them.';box.append(d)}
   for(const m of msgs){const d=document.createElement('div');d.className='m '+m.role+(m.pending?' pending':'')+(m.err?' err':'');d.textContent=m.text;
@@ -620,7 +719,7 @@ function chatOff(msg){$('cdot').className='dot';$('cin').disabled=true;$('csend'
 async function send(){
   const text=$('cin').value.trim();if(!text||busy)return;
   if(!sample){toast('Claude is not connected yet');return}
-  cancelPlacing();end();
+  cancelPlacing();end();const at=curId;
   const hist=msgs.filter(m=>!m.err&&!m.pending).slice(-10).map(m=>({role:m.role,content:m.text}));
   const state=JSON.stringify({title:S.title,caption:S.caption,els:S.els});
   const turns=[{role:'user',content:RULES},...hist,{role:'user',content:`${text}\n\n---\nEditor state: grid = ${S.grid}px (measured from the axes origin). Selected element ids: ${JSON.stringify([...sel])}.\nCurrent diagram:\n${state}`}];
@@ -629,6 +728,7 @@ async function send(){
   try{
     const r=await sample.json(turns,{signal:ctl.signal,cache:false,onText:({text})=>{m.text='Drawing… '+text.length+' characters';const last=$('msgs').lastElementChild;if(last)last.textContent=m.text}});
     m.pending=false;m.text=String((r&&r.reply)||'Done.').slice(0,4000);
+    if(curId!==at)return;
     if(r&&r.diagram&&typeof r.diagram==='object'&&Array.isArray(r.diagram.els)){
       const els=cleanAll(r.diagram.els);
       if(els.length){m.prev=snapStr();act(()=>{S.els=els;if(typeof r.diagram.title==='string')S.title=r.diagram.title.slice(0,200);if(typeof r.diagram.caption==='string')S.caption=r.diagram.caption.slice(0,300);sel=new Set([...sel].filter(get))});syncCard()}
@@ -636,15 +736,147 @@ async function send(){
   }catch(err){m.pending=false;const c=err&&err.code;
     if(c==='cancelled'){m.text='Stopped.';m.err=true}
     else{m.text=ERR[c]||'Connection error. Try again.';m.err=true;if(FATAL.includes(c))chatOff(ERR[c])}}
-  finally{busy=null;$('cstop').hidden=true;if(!$('cin').disabled)$('csend').disabled=false;saveChat();renderChat()}
+  finally{if(busy===ctl){busy=null;$('cstop').hidden=true;if(!$('cin').disabled)$('csend').disabled=false}if(curId===at){saveChat();renderChat()}}
 }
 $('cf').onsubmit=e=>{e.preventDefault();send()};
 $('cin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
 $('cstop').onclick=()=>busy&&busy.abort();
 $('cclr').onclick=()=>{if(busy)busy.abort();msgs=[];saveChat();renderChat()};
 
+
+/* ---------- library: many graphs, projects, cloud save ---------- */
+let dbRef=null,uidv=null,cloud='local',curProj='_all',hq='',vmode='grid';
+try{vmode=localStorage.getItem('econgraph-view')==='list'?'list':'grid'}catch(e){}
+const col=()=>dbRef.collection('data/users/'+uidv);
+const writing={};let metaW=0;
+function setStatus(){const el=$('sst');if(!el)return;
+  el.textContent=!curId?'':!dbRef?(cloud==='local'?'· saved in this browser':'· saved in this browser (account not reachable)'):(saveT||writing[curId]?'· saving…':(S.synced?'· saved':'· saved in this browser'))}
+async function pushGraph(id){
+  if(!dbRef){setStatus();return}
+  if(writing[id]){writing[id]=2;return}writing[id]=1;setStatus();
+  try{for(;;){const g=lib.graphs[id];if(!g)break;
+      await col().doc(id).set({kind:'graph',title:g.title,caption:g.caption,els:g.els,grid:g.grid,showGrid:g.showGrid,snap:g.snap,project:g.project||'',updated:g.updated});
+      if(writing[id]===2){writing[id]=1;continue}g.synced=true;break}
+    saveLocal()}
+  catch(e){toast(e&&e.code==='quota_exceeded'?'Your storage is full: delete some graphs':'Could not save to your account; kept in this browser')}
+  finally{delete writing[id];setStatus()}}
+async function pushMeta(){if(!dbRef)return;if(metaW){metaW=2;return}metaW=1;
+  try{for(;;){await dbRef.doc('data/users/'+uidv+'/meta').set({kind:'meta',projects:lib.projects});if(metaW===2){metaW=1;continue}break}}
+  catch(e){toast('Could not save projects to your account')}finally{metaW=0}}
+function reconcile(snap){
+  const remote={};let meta=null;const up=[];
+  for(const d of snap.docs){const v=d.data();if(!v)continue;if(v.kind==='graph'){const g=cleanGraph({...v,synced:true});if(g)remote[d.id]=g}else if(v.kind==='meta')meta=v}
+  for(const [id,g] of Object.entries(lib.graphs)){
+    if(!remote[id]){if(!g.synced||id===curId){remote[id]=g;up.push(id)}}
+    else if(id===curId||(!g.synced&&g.updated>=remote[id].updated)){remote[id]=g;if(!g.synced)up.push(id)}}
+  lib.graphs=remote;
+  const rp=meta?cleanProjects(meta.projects):[];const extra=lib.projects.filter(p=>!rp.some(q=>q.id===p.id));
+  lib.projects=rp.concat(extra);
+  saveLocal();up.forEach(pushGraph);if(extra.length)pushMeta();
+  cloud='ok';renderHome();setStatus()}
+function applySnap(snap){
+  for(const ch of snap.docChanges()){const id=ch.doc.id,v=ch.doc.data();
+    if(ch.type==='removed'){if(id!==curId&&v&&v.kind==='graph')delete lib.graphs[id];continue}
+    if(!v)continue;
+    if(v.kind==='meta'){if(!metaW)lib.projects=cleanProjects(v.projects);continue}
+    if(v.kind==='graph'&&id!==curId&&!writing[id]){const g=cleanGraph({...v,synced:true});if(g)lib.graphs[id]=g}}
+  saveLocal();if(!$('home').hidden)renderHome()}
+async function initCloud(){
+  if(!(window.claude&&claude.use))return;
+  try{const [u,d]=await Promise.all([claude.use('user'),claude.use('db')]);if(!u||!d){setStatus();return}
+    const id=await u.id();if(!id){setStatus();return}
+    uidv=id;dbRef=d;cloud='loading';renderHome();setStatus();
+    const timer=setTimeout(()=>{if(cloud==='loading'){cloud='slow';renderHome()}},10000);
+    let first=true;
+    col().onSnapshot(snap=>{if(snap.metadata.fromCache)return;clearTimeout(timer);if(first){first=false;reconcile(snap)}else applySnap(snap)},
+      ()=>{clearTimeout(timer);dbRef=null;cloud='off';renderHome();setStatus()});
+  }catch(e){dbRef=null;cloud='off';renderHome();setStatus()}}
+
+/* ---------- views ---------- */
+function leaveEditor(){if(busy)busy.abort();cancelPlacing();end();if(saveT){clearTimeout(saveT);saveT=0;if(curId)pushGraph(curId)}closeMenu()}
+function openGraph(id,push=true){
+  if(!lib.graphs[id])return showHome(true);
+  if(curId!==id||$('app').hidden){leaveEditor();curId=id;S=lib.graphs[id];undoS=[];redoS=[];pending=null;sel=new Set();drag=null;placing=null;mark=null;clip=null;
+    loadChat();$('home').hidden=true;$('app').hidden=false;syncCard();syncBar();updUR();renderChat();renderProps();setTool('select');fitted=false;
+    requestAnimationFrame(()=>{fit();render()});setStatus()}
+  if(push&&location.hash!=='#g-'+id)location.hash='g-'+id}
+function showHome(push=true){leaveEditor();curId=null;$('app').hidden=true;$('home').hidden=false;renderHome();if(push&&location.hash)location.hash=''}
+function route(){const h=location.hash.slice(1);if(h.startsWith('g-')&&lib.graphs[h.slice(2)]){if(h.slice(2)!==curId||$('app').hidden)openGraph(h.slice(2),false)}else if($('home').hidden||curId)showHome(false)}
+addEventListener('hashchange',route);
+$('back').onclick=()=>showHome(true);
+
+function ago(t){const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';if(s<7*86400)return Math.floor(s/86400)+'d ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'})}
+const pname=id=>{const p=lib.projects.find(p=>p.id===id);return p?p.name:''};
+function renderHome(){
+  if($('home').hidden)return;
+  if(curProj!=='_all'&&curProj!=='_none'&&!lib.projects.some(p=>p.id===curProj))curProj='_all';
+  const all=Object.entries(lib.graphs).map(([id,g])=>({id,g})).sort((a,b)=>b.g.updated-a.g.updated);
+  const cnt=pid=>all.filter(x=>(x.g.project&&lib.projects.some(p=>p.id===x.g.project)?x.g.project:'')===pid).length;
+  const PI=(id,icon,name,n,menu)=>`<div class="pi${curProj===id?' on':''}" role="button" tabindex="0" data-proj="${esc(id)}">${icon}<span>${esc(name)}</span><span class="n">${n}</span>${menu?`<span class="pm" role="button" tabindex="0" aria-label="Project options" data-pmenu="${esc(id)}">⋯</span>`:''}</div>`;
+  const fold='<svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  $('side').innerHTML=`<h3>${fold}Projects</h3>`+PI('_all','<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg>','All graphs',all.length)+
+    PI('_none','<svg class="ico" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>','Unassigned',cnt(''))+
+    lib.projects.map(p=>PI(p.id,fold,p.name,cnt(p.id),true)).join('')+`<button class="addp" id="addp">+ Add project</button>`;
+  const q=hq.trim().toLowerCase();
+  const list=all.filter(({g})=>{const pr=g.project&&lib.projects.some(p=>p.id===g.project)?g.project:'';
+    if(curProj==='_none'&&pr)return false;if(curProj!=='_all'&&curProj!=='_none'&&pr!==curProj)return false;
+    return !q||(g.title+' '+g.caption).toLowerCase().includes(q)});
+  const head=curProj==='_all'?'All graphs':curProj==='_none'?'Unassigned':pname(curProj);
+  $('ghead').innerHTML=`${esc(head)} <span>(${list.length})</span>`;
+  $('cards').className='cards'+(vmode==='list'?' list':'');
+  $('cards').innerHTML=`<button class="gc nc" id="cnew"><i>+</i>New graph</button>`+list.map(({id,g})=>`<div class="gc" role="button" tabindex="0" data-open="${esc(id)}"><div class="th">${thumb(g)}</div><div class="gi"><div><b>${esc(g.title||'Untitled graph')}</b><small>${esc(ago(g.updated))}${curProj==='_all'&&pname(g.project)?' · '+esc(pname(g.project)):''}</small></div><span class="more" role="button" tabindex="0" aria-label="Graph options" data-gmenu="${esc(id)}">⋯</span></div></div>`).join('')+
+    (!list.length&&q?`<p class="empty">No graphs match “${esc(hq)}”.</p>`:'');
+  $('hsub').textContent=cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
+  $('vgrid').classList.toggle('on',vmode==='grid');$('vlist').classList.toggle('on',vmode==='list');
+}
+function newGraphIn(kind){const p=PRESETS[kind]();const id=gid();
+  const g=cleanGraph({...p,title:kind==='blank'?'Untitled graph':p.title,grid:10,showGrid:true,snap:true,project:curProj==='_all'||curProj==='_none'?'':curProj,updated:Date.now()});
+  lib.graphs[id]=g;saveLocal();pushGraph(id);openGraph(id)}
+const TPL=[['blank','Blank axes'],['sd','Supply and demand'],['ext','Negative externality'],['ceil','Price ceiling'],['tax','Indirect tax']];
+function pickTemplate(){const m=$('modal');m.hidden=false;
+  m.innerHTML=`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="New graph"><h3>New graph</h3><p>Start from a template. You can change everything afterwards, or ask Claude.</p><div class="tpls">${TPL.map(([k,n])=>`<button data-t="${k}">${thumb(PRESETS[k](),'40 40 940 640')}${n}</button>`).join('')}</div><div class="mb"><button class="btn" data-x>Cancel</button></div></div>`;
+  const close=()=>{m.hidden=true;m.innerHTML='';m.onclick=m.onkeydown=null};
+  m.onclick=e=>{const t=e.target.closest('[data-t]');if(t){close();newGraphIn(t.dataset.t)}else if(e.target===m||e.target.closest('[data-x]'))close()};
+  m.onkeydown=e=>{if(e.key==='Escape')close()};setTimeout(()=>m.querySelector('[data-t]').focus(),20)}
+function ask(o){return new Promise(res=>{const m=$('modal');m.hidden=false;
+  m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><h3>${esc(o.title)}</h3>${o.text?`<p>${esc(o.text)}</p>`:''}${o.input!=null?`<input id="mi" value="${esc(o.input)}" autocomplete="off" aria-label="${esc(o.title)}">`:''}${o.options?`<select id="mi" aria-label="${esc(o.title)}">${o.options.map(([v,n])=>`<option value="${esc(v)}"${v===o.value?' selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<div class="mb"><button class="btn" data-r="0">Cancel</button><button class="btn ${o.danger?'dng':'pri'}" data-r="1">${esc(o.ok||'OK')}</button></div></div>`;
+  const i=$('mi');setTimeout(()=>{if(i){i.focus();if(i.select)i.select()}else m.querySelector('[data-r="1"]').focus()},20);
+  const done=v=>{m.hidden=true;m.innerHTML='';m.onclick=m.onkeydown=null;res(v)};
+  m.onclick=e=>{const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1'?(i?i.value:true):null);else if(e.target===m)done(null)};
+  m.onkeydown=e=>{if(e.key==='Escape')done(null);else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();done(i?i.value:true)}}})}
+function closeMenu(){const m=$('menu');m.hidden=true;m.innerHTML=''}
+function popMenu(anchor,items){const m=$('menu');m.innerHTML=items.map((it,i)=>`<button data-i="${i}"${it[2]?' class="dng"':''}>${esc(it[0])}</button>`).join('');m.hidden=false;
+  const r=anchor.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';m.style.top=(r.bottom+h+8>innerHeight?Math.max(8,r.top-h-4):r.bottom+4)+'px';
+  m.onclick=e=>{const b=e.target.closest('[data-i]');if(b){closeMenu();items[+b.dataset.i][1]()}};m.querySelector('button').focus()}
+document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('#menu')&&!e.target.closest('[data-gmenu],[data-pmenu]'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden)closeMenu()});
+function touchGraph(id){const g=lib.graphs[id];g.updated=Date.now();g.synced=false;saveLocal();pushGraph(id);renderHome()}
+function graphMenu(anchor,id){const g=lib.graphs[id];if(!g)return;
+  popMenu(anchor,[
+    ['Open',()=>openGraph(id)],
+    ['Rename',async()=>{const v=await ask({title:'Rename graph',input:g.title,ok:'Rename'});if(v!=null&&lib.graphs[id]){g.title=v.trim().slice(0,200)||'Untitled graph';touchGraph(id)}}],
+    ['Move to project',async()=>{if(!lib.projects.length){toast('Create a project first');return}const v=await ask({title:'Move to project',options:[['','Unassigned'],...lib.projects.map(p=>[p.id,p.name])],value:g.project||'',ok:'Move'});if(v!=null&&lib.graphs[id]){g.project=v;touchGraph(id)}}],
+    ['Duplicate',()=>{const n=gid();lib.graphs[n]={...clone(g),title:(g.title||'Untitled graph')+' (copy)',updated:Date.now(),synced:false};saveLocal();pushGraph(n);renderHome()}],
+    ['Delete',async()=>{const v=await ask({title:'Delete this graph?',text:`“${g.title||'Untitled graph'}” will be deleted from all your devices. This can't be undone.`,ok:'Delete',danger:true});
+      if(v&&lib.graphs[id]){delete lib.graphs[id];saveLocal();try{localStorage.removeItem(CKEY+'-'+id)}catch(e){}if(dbRef)col().doc(id).delete().catch(()=>toast('Could not delete from your account'));renderHome()}},true]])}
+async function newProject(){const v=await ask({title:'New project',input:'',ok:'Create'});if(v==null||!v.trim())return;const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:v.trim().slice(0,80)};lib.projects.push(p);curProj=p.id;saveLocal();pushMeta();renderHome()}
+function projMenu(anchor,pid){const p=lib.projects.find(x=>x.id===pid);if(!p)return;
+  popMenu(anchor,[
+    ['Rename',async()=>{const v=await ask({title:'Rename project',input:p.name,ok:'Rename'});if(v!=null&&v.trim()){p.name=v.trim().slice(0,80);saveLocal();pushMeta();renderHome()}}],
+    ['Delete project',async()=>{const n=Object.values(lib.graphs).filter(g=>g.project===pid).length;const v=await ask({title:'Delete this project?',text:n?`Its ${n} graph${n>1?'s':''} will move to Unassigned. No graphs are deleted.`:'The project is empty.',ok:'Delete project',danger:true});
+      if(!v)return;lib.projects=lib.projects.filter(x=>x.id!==pid);for(const [id,g] of Object.entries(lib.graphs))if(g.project===pid){g.project='';g.updated=Date.now();g.synced=false;pushGraph(id)}if(curProj===pid)curProj='_all';saveLocal();pushMeta();renderHome()},true]])}
+$('side').addEventListener('click',e=>{const m=e.target.closest('[data-pmenu]');if(m){e.stopPropagation();projMenu(m,m.dataset.pmenu);return}
+  if(e.target.closest('#addp')){newProject();return}const p=e.target.closest('[data-proj]');if(p){curProj=p.dataset.proj;renderHome()}});
+$('cards').addEventListener('click',e=>{const m=e.target.closest('[data-gmenu]');if(m){graphMenu(m,m.dataset.gmenu);return}
+  if(e.target.closest('#cnew')){pickTemplate();return}const c=e.target.closest('[data-open]');if(c)openGraph(c.dataset.open)});
+for(const box of [$('side'),$('cards')])box.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}});
+$('hnew').onclick=pickTemplate;$('hproj').onclick=newProject;
+$('hq').addEventListener('input',e=>{hq=e.target.value;renderHome()});
+$('vgrid').onclick=()=>{vmode='grid';try{localStorage.setItem('econgraph-view',vmode)}catch(e){}renderHome()};
+$('vlist').onclick=()=>{vmode='list';try{localStorage.setItem('econgraph-view',vmode)}catch(e){}renderHome()};
+
 /* ---------- start ---------- */
-syncCard();syncBar();setTool('select');updUR();renderChat();render();
+syncBar();setTool('select');updUR();route();if(!curId)renderHome();initCloud();
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(s)$('cdot').className='dot ok';else chatOff('Claude is not available in this view')},()=>chatOff('Claude is not available in this view'));
   claude.use('downloads').then(d=>{dl=d},()=>{});

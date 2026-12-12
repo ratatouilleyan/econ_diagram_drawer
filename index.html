@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EconGraph 编辑器</title>
+<title>EconGraph editor</title>
 <meta name="claude:search" content="An editor for drawing IB Economics diagrams such as supply and demand, externalities and price controls. Draw lines, curves, points, labels and shaded areas on an adjustable pixel grid that snaps to grid points, intersections and lines, and ask Claude in a side chat to draw or change the diagram. Export as PNG or SVG.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
@@ -112,52 +112,52 @@ main{display:grid;grid-template-columns:62px minmax(0,1fr) 380px;min-height:0}
 <div id="app">
 <header>
   <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><span class="hide-s">EconGraph</span></div>
-  <select id="tpl" class="btn" aria-label="模板">
-    <option value="">模板…</option>
-    <option value="sd">供需均衡</option>
-    <option value="ext">负生产外部性</option>
-    <option value="ceil">最高限价</option>
-    <option value="tax">间接税</option>
-    <option value="blank">只有坐标轴</option>
+  <select id="tpl" class="btn" aria-label="Templates">
+    <option value="">Templates…</option>
+    <option value="sd">Supply and demand</option>
+    <option value="ext">Negative production externality</option>
+    <option value="ceil">Price ceiling</option>
+    <option value="tax">Indirect tax</option>
+    <option value="blank">Blank axes</option>
   </select>
-  <button class="btn" id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-  <button class="btn" id="redo" title="重做 (Ctrl+Y)" aria-label="重做"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-  <button class="btn hide-s" id="copysvg">复制 SVG</button>
-  <button class="btn hide-m" id="dlsvg">下载 SVG</button>
-  <button class="btn pri" id="dlpng">下载 PNG</button>
+  <button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="btn" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button class="btn hide-s" id="copysvg">Copy SVG</button>
+  <button class="btn hide-m" id="dlsvg">Download SVG</button>
+  <button class="btn pri" id="dlpng">Download PNG</button>
 </header>
 <main>
-  <nav id="rail" aria-label="工具"></nav>
+  <nav id="rail" aria-label="Tools"></nav>
   <section id="stage">
     <div id="wrap">
       <div class="card">
-        <input id="ttl" placeholder="图表标题" aria-label="图表标题" autocomplete="off">
+        <input id="ttl" placeholder="Graph title" aria-label="Graph title" autocomplete="off">
         <div id="cvbox">
           <svg id="cv" class="t-select" xmlns="http://www.w3.org/2000/svg">
             <g id="Lg"></g><g id="Le"></g><g id="Ls"></g><g id="Lo"></g>
           </svg>
         </div>
-        <input id="cap" class="cap" placeholder="图注，例如 Figure 1: …" aria-label="图注" autocomplete="off">
+        <input id="cap" class="cap" placeholder="Caption, e.g. Figure 1: …" aria-label="Caption" autocomplete="off">
       </div>
       <div id="props" hidden></div>
     </div>
     <div id="bar">
-      <select id="grid" class="btn" aria-label="网格大小"></select>
-      <label class="tg"><input type="checkbox" id="showg">网格</label>
-      <label class="tg" title="Alt 拖动临时关闭"><input type="checkbox" id="snap">吸附</label>
-      <button class="btn" id="zout" aria-label="缩小">−</button><span id="zoomv">100%</span><button class="btn" id="zin" aria-label="放大">+</button>
-      <button class="btn" id="zfit">适应</button>
+      <select id="grid" class="btn" aria-label="Grid size"></select>
+      <label class="tg"><input type="checkbox" id="showg">Grid</label>
+      <label class="tg" title="Hold Alt while dragging to turn off"><input type="checkbox" id="snap">Snap</label>
+      <button class="btn" id="zout" aria-label="Zoom out">−</button><span id="zoomv">100%</span><button class="btn" id="zin" aria-label="Zoom in">+</button>
+      <button class="btn" id="zfit">Fit</button>
       <span id="xy"></span>
       <span id="hint"></span>
     </div>
   </section>
   <aside id="chat">
-    <div class="ch"><span class="dot" id="cdot"></span><b>Claude</b><button class="btn" id="cclr" style="height:30px;font-size:13px">清空对话</button></div>
+    <div class="ch"><span class="dot" id="cdot"></span><b>Claude</b><button class="btn" id="cclr" style="height:30px;font-size:13px">Clear chat</button></div>
     <div id="msgs"></div>
     <div id="sugg"></div>
     <form id="cf">
-      <textarea id="cin" rows="3" placeholder="让 Claude 画图或改图，比如：加一个每单位 ¥5 的间接税，标出税收和无谓损失"></textarea>
-      <div class="crow"><small>Enter 发送 · Shift+Enter 换行</small><button type="button" class="btn" id="cstop" hidden>停止</button><button class="btn pri" id="csend">发送</button></div>
+      <textarea id="cin" rows="3" placeholder="Ask Claude to draw or change the graph, e.g. Add a ¥5 per-unit indirect tax and shade the tax revenue and welfare loss"></textarea>
+      <div class="crow"><small>Enter to send · Shift+Enter for a new line</small><button type="button" class="btn" id="cstop" hidden>Stop</button><button class="btn pri" id="csend">Send</button></div>
     </form>
   </aside>
 </main>
@@ -379,10 +379,10 @@ const IC={
   erase:'<path d="M8 20h12M5 16l9-9 5 5-6 6H8z"/>',
   pan:'<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1-5.5-3.5L4 13.5a1.5 1.5 0 0 1 2.5-1.5L8 14"/>'
 };
-const TOOLS=[['select','V','选择 / 移动'],['marquee','M','框选'],['line','L','直线'],['arrow','A','箭头'],['curve','C','曲线'],['point','P','点'],['text','T','文字'],['area','F','阴影区域'],['erase','E','橡皮擦'],['pan','H','平移画布']];
-const HINT={select:'拖对象移动 · 拖端点改形 · Shift 多选 · Alt 拖动 = 不吸附 · 空格+拖 = 平移',marquee:'拖出矩形框选多个对象',line:'按住拖出直线，或点两下（起点、终点）',arrow:'按住拖出箭头',curve:'拖出曲线，再拖圆形控制点调整弯曲',point:'点击放点，会吸到交点和线上',text:'点击放文字；P_1 写下标，x^2 写上标',area:'逐个点顶点（吸交点），点回第一点、双击或回车完成',erase:'点击或拖过对象删除',pan:'拖动平移 · Ctrl/⌘+滚轮缩放'};
+const TOOLS=[['select','V','Select / move'],['marquee','M','Box select'],['line','L','Line'],['arrow','A','Arrow'],['curve','C','Curve'],['point','P','Point'],['text','T','Text'],['area','F','Shaded area'],['erase','E','Eraser'],['pan','H','Pan']];
+const HINT={select:'Drag to move · drag handles to reshape · Shift-click to multi-select · Alt-drag = no snap · Space+drag = pan',marquee:'Drag a box to select several objects',line:'Drag to draw a line, or click twice (start, end)',arrow:'Drag to draw an arrow',curve:'Drag to draw a curve, then drag the round control point to bend it',point:'Click to place a point; it snaps to intersections and lines',text:'Click to place text; P_1 = subscript, x^2 = superscript',area:'Click each corner (snaps to intersections); click the first point, double-click or press Enter to finish',erase:'Click or drag across objects to delete them',pan:'Drag to pan · Ctrl/⌘ + scroll to zoom'};
 $('rail').innerHTML=TOOLS.map(([id,k,n])=>`<button class="tool" data-tool="${id}" title="${n} (${k})" aria-label="${n}"><svg viewBox="0 0 24 24">${IC[id]}</svg></button>`).join('')+
-  `<div class="sw">${COLORS.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}" aria-label="颜色 ${c}"></button>`).join('')}</div>`;
+  `<div class="sw">${COLORS.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}" aria-label="Colour ${c}"></button>`).join('')}</div>`;
 function setTool(t){cancelPlacing();tool=t;svg.setAttribute('class','t-'+t);for(const b of document.querySelectorAll('.tool'))b.classList.toggle('on',b.dataset.tool===t);$('hint').textContent=HINT[t];mark=null;drawOv()}
 function syncSw(){const e=get([...sel][0]);const c=e&&e.color?e.color:curColor;for(const b of document.querySelectorAll('.sw button'))b.classList.toggle('on',b.dataset.c.toLowerCase()===String(c).toLowerCase())}
 $('rail').addEventListener('click',e=>{const t=e.target.closest('[data-tool]');if(t)return setTool(t.dataset.tool);
@@ -434,7 +434,7 @@ svg.addEventListener('pointerdown',e=>{
   case 'line':case 'arrow':case 'curve':{begin();const s=snapP(p,ctxFor(new Set()),e);const el=mk(tool,s);S.els.push(el);sel=new Set([el.id]);
     drag={kind:'handle',id:el.id,key:'p2',off:[0,0],creating:true,ctx:ctxFor(new Set([el.id]))};mark=s;render();renderProps();return}
   case 'point':{const s=snapP(p,ctxFor(new Set()),e);const el=Pt([s.x,s.y],{color:curColor==='#111111'?'#2563eb':curColor,guides:!!S.els.find(x=>x.type==='axes')});act(()=>{S.els.push(el);sel=new Set([el.id])});return}
-  case 'text':{const s=snapP(p,ctxFor(new Set()),e);const el=Tx(s.x,s.y,'文字',{color:curColor});act(()=>{S.els.push(el);sel=new Set([el.id])});setTool('select');setTimeout(()=>{const i=$('f_text');if(i){i.focus();i.select()}},30);return}
+  case 'text':{const s=snapP(p,ctxFor(new Set()),e);const el=Tx(s.x,s.y,'Text',{color:curColor});act(()=>{S.els.push(el);sel=new Set([el.id])});setTool('select');setTimeout(()=>{const i=$('f_text');if(i){i.focus();i.select()}},30);return}
   case 'area':{begin();const s=snapP(p,ctxFor(new Set()),e);const el=Ar([[s.x,s.y],[s.x,s.y]],curColor==='#111111'?'#06b6d4':curColor);
     const i=S.els.findIndex(x=>x.type!=='axes');S.els.splice(i<0?S.els.length:i,0,el);sel=new Set([el.id]);placing={id:el.id,key:'v1',ctx:ctxFor(new Set([el.id]))};render();renderProps();return}
   }
@@ -474,7 +474,7 @@ svg.addEventListener('wheel',e=>{e.preventDefault();
   if(e.ctrlKey||e.metaKey)zoomAt(pt(e),Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0025)));
   else{V.x+=e.deltaX/Z;V.y+=e.deltaY/Z;applyV()}},{passive:false});
 svg.addEventListener('contextmenu',e=>e.preventDefault());
-function updXY(p){const [ox,oy]=gO();const k=p.kind?{pt:' · 吸到点',line:' · 吸到线',grid:' · 网格'}[p.kind]:'';$('xy').textContent=`x ${r2(p.x-ox)} · y ${r2(oy-p.y)}${k||''}`}
+function updXY(p){const [ox,oy]=gO();const k=p.kind?{pt:' · snapped to point',line:' · snapped to line',grid:' · grid'}[p.kind]:'';$('xy').textContent=`x ${r2(p.x-ox)} · y ${r2(oy-p.y)}${k||''}`}
 
 /* ---------- keyboard ---------- */
 function dupSel(off){const add=[...sel].map(get).filter(Boolean).map(o=>{const c=clone(o);c.id=uid();mv(c,off,off);return c});if(!add.length)return;act(()=>{S.els.push(...add);sel=new Set(add.map(a=>a.id))})}
@@ -503,17 +503,17 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;if(!drag)svg.classList.remove('panning')}});
 
 /* ---------- properties panel ---------- */
-const DASH=[['solid','实线'],['dashed','虚线'],['dotted','点线']],ARR=[['none','无'],['end','终点'],['both','两端']];
-const STY=[['w','粗细','num',.5,10,.5],['dash','线型','sel',DASH],['arrow','箭头','sel',ARR]];
+const DASH=[['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']],ARR=[['none','None'],['end','End'],['both','Both ends']];
+const STY=[['w','Width','num',.5,10,.5],['dash','Line style','sel',DASH],['arrow','Arrowhead','sel',ARR]];
 const F={
-  line:[['label','标签（P_1 = 下标）','text'],...STY,['@p1','起点'],['@p2','终点']],
-  curve:[['label','标签','text'],...STY,['@p1','起点'],['@c','控制点'],['@p2','终点']],
-  point:[['label','点标签','text'],['xl','横轴标签','text'],['yl','纵轴标签','text'],['guides','画虚线到坐标轴','chk'],['r','大小','num',2,14,1],['@p','位置']],
-  text:[['text','文字','text'],['size','字号','num',10,64,1],['bold','粗体','chk'],['@p','位置']],
-  area:[['op','透明度','range',.05,.9,.05]],
-  axes:[['xl','横轴名称','text'],['yl','纵轴名称','text'],['w','长度','num',40,1000,10],['h','高度','num',40,700,10]]
+  line:[['label','Label (P_1 = subscript)','text'],...STY,['@p1','Start'],['@p2','End']],
+  curve:[['label','Label','text'],...STY,['@p1','Start'],['@c','Control'],['@p2','End']],
+  point:[['label','Point label','text'],['xl','x-axis label','text'],['yl','y-axis label','text'],['guides','Dashed lines to axes','chk'],['r','Size','num',2,14,1],['@p','Position']],
+  text:[['text','Text','text'],['size','Font size','num',10,64,1],['bold','Bold','chk'],['@p','Position']],
+  area:[['op','Opacity','range',.05,.9,.05]],
+  axes:[['xl','x-axis title','text'],['yl','y-axis title','text'],['w','Length','num',40,1000,10],['h','Height','num',40,700,10]]
 };
-const TN={axes:'坐标轴',line:'直线',curve:'曲线',point:'点',text:'文字',area:'阴影区域'};
+const TN={axes:'Axes',line:'Line',curve:'Curve',point:'Point',text:'Text',area:'Shaded area'};
 function field(f,e){const [k,lab,kind,a,b,st]=f;
   if(k[0]==='@'){const hk=k.slice(1),h=hs(e).find(x=>x[0]===hk);const [ox,oy]=gO();return `<div class="xy"><span>${lab}</span><input type="number" step="any" data-k="${k}" data-ax="x" aria-label="${lab} x" value="${r2(h[1]-ox)}"><input type="number" step="any" data-k="${k}" data-ax="y" aria-label="${lab} y" value="${r2(oy-h[2])}"></div>`}
   const v=e[k];
@@ -527,9 +527,9 @@ function renderProps(){const box=$('props');const ids=[...sel].filter(get);syncS
   if(!ids.length){box.hidden=true;box.innerHTML='';return}
   const e=get(ids[0]),many=ids.length>1;box.hidden=false;
   const fs=many?STY.slice(0,2):F[e.type];
-  box.innerHTML=`<div class="ph"><b>${many?ids.length+' 个对象':TN[e.type]}</b><button data-act="close" aria-label="关闭">×</button></div>`+fs.map(f=>field(f,e)).join('')+
-    `<div class="pa"><button data-act="front">移到最上层</button><button data-act="back">移到最下层</button><button data-act="dup">复制</button><button data-act="del" class="danger">删除</button></div>`+
-    (!many&&hasLabel(e)?'<div class="hint">拖动橙色圆点可移动标签</div>':'');
+  box.innerHTML=`<div class="ph"><b>${many?ids.length+' objects':TN[e.type]}</b><button data-act="close" aria-label="Close">×</button></div>`+fs.map(f=>field(f,e)).join('')+
+    `<div class="pa"><button data-act="front">Bring to front</button><button data-act="back">Send to back</button><button data-act="dup">Duplicate</button><button data-act="del" class="danger">Delete</button></div>`+
+    (!many&&hasLabel(e)?'<div class="hint">Drag the orange dot to move the label</div>':'');
 }
 function syncProps(){const box=$('props');if(box.hidden||box.contains(document.activeElement))return;const e=get([...sel][0]);if(!e)return;const [ox,oy]=gO();
   for(const i of box.querySelectorAll('input[data-ax]')){const h=hs(e).find(x=>x[0]===i.dataset.k.slice(1));if(h)i.value=r2(i.dataset.ax==='x'?h[1]-ox:oy-h[2])}}
@@ -555,14 +555,14 @@ pr.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)ret
 /* ---------- card + bar ---------- */
 function syncCard(){$('ttl').value=S.title||'';$('cap').value=S.caption||''}
 for(const [id,k] of [['ttl','title'],['cap','caption']]){const i=$(id);i.addEventListener('focus',begin);i.addEventListener('blur',end);i.addEventListener('input',()=>{begin();S[k]=i.value});i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()})}
-$('grid').innerHTML=GRIDS.map(g=>`<option value="${g}">${g}px 网格</option>`).join('');
+$('grid').innerHTML=GRIDS.map(g=>`<option value="${g}">${g}px grid</option>`).join('');
 function syncBar(){$('grid').value=S.grid;$('showg').checked=S.showGrid;$('snap').checked=S.snap}
 $('grid').onchange=e=>{S.grid=+e.target.value;save();hc=null;render()};
 $('showg').onchange=e=>{S.showGrid=e.target.checked;save();render()};
 $('snap').onchange=e=>{S.snap=e.target.checked;save()};
 $('zin').onclick=()=>zoomAt(center(),1.25);$('zout').onclick=()=>zoomAt(center(),.8);$('zfit').onclick=fit;
 $('undo').onclick=doUndo;$('redo').onclick=doRedo;
-$('tpl').onchange=e=>{const v=e.target.value;e.target.value='';if(!PRESETS[v])return;cancelPlacing();act(()=>{const p=PRESETS[v]();S.title=p.title;S.caption=p.caption;S.els=p.els;sel.clear()});syncCard();toast('已载入模板，可 Ctrl+Z 撤销')};
+$('tpl').onchange=e=>{const v=e.target.value;e.target.value='';if(!PRESETS[v])return;cancelPlacing();act(()=>{const p=PRESETS[v]();S.title=p.title;S.caption=p.caption;S.els=p.els;sel.clear()});syncCard();toast('Template loaded · Ctrl+Z to undo')};
 
 /* ---------- export ---------- */
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -572,17 +572,17 @@ function exportSVG(){const top=S.title?64:16,bot=S.caption?56:16,th=H+top+bot;co
     (S.caption?`<text x="32" y="${H+34}" font-size="18" fill="#333">${esc(S.caption)}</text>`:'')+`</svg>`}
 const fname=ext=>(String(S.title||'diagram').replace(/[\\/:*?"<>|]+/g,'').trim()||'diagram')+'.'+ext;
 let dl=null;
-async function saveFile(name,data){if(!dl){toast('这个视图不能下载，可以用「复制 SVG」');return}
-  try{await dl.save({filename:name,data});toast('已保存 '+name)}catch(e){if(e&&e.code==='declined')return;toast('下载失败'+(e&&e.code?'：'+e.code:''))}}
+async function saveFile(name,data){if(!dl){toast('Downloads are not available here; use Copy SVG');return}
+  try{await dl.save({filename:name,data});toast('Saved '+name)}catch(e){if(e&&e.code==='declined')return;toast('Download failed'+(e&&e.code?': '+e.code:''))}}
 $('dlsvg').onclick=()=>saveFile(fname('svg'),exportSVG());
 $('dlpng').onclick=async()=>{try{const url=URL.createObjectURL(new Blob([exportSVG()],{type:'image/svg+xml'}));const img=new Image();
   await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;
-  const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);URL.revokeObjectURL(url);const b=await new Promise(r=>c.toBlob(r,'image/png'));await saveFile(fname('png'),b)}catch(e){toast('PNG 生成失败')}};
-$('copysvg').onclick=()=>navigator.clipboard.writeText(exportSVG()).then(()=>toast('SVG 已复制'),()=>toast('复制失败'));
+  const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);URL.revokeObjectURL(url);const b=await new Promise(r=>c.toBlob(r,'image/png'));await saveFile(fname('png'),b)}catch(e){toast('Could not make the PNG')}};
+$('copysvg').onclick=()=>navigator.clipboard.writeText(exportSVG()).then(()=>toast('SVG copied'),()=>toast('Copy failed'));
 
 /* ---------- Claude chat ---------- */
 const RULES=`You are the drawing engine inside an IB Economics diagram editor. The person chats with you; you change the diagram by returning JSON.
-Reply with ONLY one JSON object: {"reply": "<short message to the person, in the language they write in>", "diagram": <the complete new diagram, or null if nothing should change>}.
+Reply with ONLY one JSON object: {"reply": "<short message to the person, in English>", "diagram": <the complete new diagram, or null if nothing should change>}.
 Diagram: {"title": string, "caption": string, "els": [elements]}. Array order is drawing order (put areas right after the axes so lines draw on top).
 Artboard: 1000 wide x 700 tall. SVG coordinates: x to the right, y DOWNWARD. All coordinates are absolute artboard px.
 Element types:
@@ -603,39 +603,39 @@ Rules:
 - If the person only asks a question, answer in "reply" and set "diagram" to null.`;
 let sample=null,busy=null,msgs=[];
 try{const m=JSON.parse(localStorage.getItem(CKEY)||'[]');if(Array.isArray(m))msgs=m.filter(x=>x&&(x.role==='user'||x.role==='assistant')&&typeof x.text==='string').slice(-40)}catch(e){}
-const SUG=['画一个供需图，均衡点标 P_e 和 Q_e','需求右移到 D_2，标出新均衡并画箭头','加一条每单位的间接税，阴影标出税收和无谓损失','把这张图改成负消费外部性（MPB > MSB）','画垄断：AR=D、MR、MC、AC，标出超额利润','画 AD/AS 图，展示通胀缺口'];
+const SUG=['Draw supply and demand with equilibrium P_e and Q_e','Shift demand right to D_2, mark the new equilibrium and add an arrow','Add a per-unit indirect tax; shade tax revenue and welfare loss','Turn this into a negative consumption externality (MPB > MSB)','Draw a monopoly: AR = D, MR, MC, AC, with abnormal profit shaded','Draw AD/AS showing an inflationary gap'];
 function saveChat(){try{localStorage.setItem(CKEY,JSON.stringify(msgs.slice(-40)))}catch(e){}}
 function renderChat(){const box=$('msgs');box.textContent='';
-  if(!msgs.length){const d=document.createElement('div');d.className='intro';d.innerHTML='<b>告诉我要画什么或改什么。</b><br>我能看到左边整张图（包括你选中的对象），改完直接画到画布上，随时可以 Ctrl+Z 撤销。';box.append(d)}
+  if(!msgs.length){const d=document.createElement('div');d.className='intro';d.innerHTML='<b>Tell me what to draw or change.</b><br>I can see the whole graph on the left, including what you have selected. My changes go straight onto the canvas, and Ctrl+Z undoes them.';box.append(d)}
   for(const m of msgs){const d=document.createElement('div');d.className='m '+m.role+(m.pending?' pending':'')+(m.err?' err':'');d.textContent=m.text;
-    if(m.prev&&!m.pending){const b=document.createElement('button');b.className='rv';b.textContent='撤回这次修改';b.onclick=()=>{cancelPlacing();act(()=>{const o=JSON.parse(m.prev);S.title=o.title;S.caption=o.caption;S.els=o.els;sel.clear()});syncCard();toast('已恢复到修改前')};d.append(b)}
+    if(m.prev&&!m.pending){const b=document.createElement('button');b.className='rv';b.textContent='Undo this change';b.onclick=()=>{cancelPlacing();act(()=>{const o=JSON.parse(m.prev);S.title=o.title;S.caption=o.caption;S.els=o.els;sel.clear()});syncCard();toast('Restored to before this change')};d.append(b)}
     box.append(d)}
   box.scrollTop=box.scrollHeight;
   $('sugg').innerHTML=msgs.length?'':SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
 }
 $('sugg').onclick=e=>{const b=e.target.closest('button');if(b){$('cin').value=b.textContent;send()}};
-const ERR={not_granted:'你没有允许这个页面使用 Claude。',sampling_disabled:'这个账户现在不能使用 Claude。',not_declared:'这个页面没有开启 Claude。',capability_disabled:'这个视图里不能使用 Claude。',capability_removed:'这个视图里不能使用 Claude。',rate_limited:'请求太频繁或额度已用完，过一会儿再试。',session_expired:'登录已过期，请重新登录 Claude。',refused:'Claude 没有处理这个请求，换个说法试试。',invalid_json:'Claude 的回复格式不对，再发一次试试。',empty_completion:'Claude 没有回复，换个说法试试。',prompt_too_large:'图太复杂了，删掉一些对象再试。'};
+const ERR={not_granted:'This page has not been allowed to use Claude.',sampling_disabled:'Claude is not available for this account.',not_declared:'Claude is not turned on for this page.',capability_disabled:'Claude is not available in this view.',capability_removed:'Claude is not available in this view.',rate_limited:'Too many requests or usage limit reached. Try again later.',session_expired:'Your session expired. Sign in to Claude again.',refused:'Claude did not handle this request. Try wording it differently.',invalid_json:'Claude replied in the wrong format. Send it again.',empty_completion:'Claude did not reply. Try wording it differently.',prompt_too_large:'The graph is too large. Delete some objects and try again.'};
 const FATAL=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
 function chatOff(msg){$('cdot').className='dot';$('cin').disabled=true;$('csend').disabled=true;$('cin').placeholder=msg}
 async function send(){
   const text=$('cin').value.trim();if(!text||busy)return;
-  if(!sample){toast('Claude 还没连上');return}
+  if(!sample){toast('Claude is not connected yet');return}
   cancelPlacing();end();
   const hist=msgs.filter(m=>!m.err&&!m.pending).slice(-10).map(m=>({role:m.role,content:m.text}));
   const state=JSON.stringify({title:S.title,caption:S.caption,els:S.els});
   const turns=[{role:'user',content:RULES},...hist,{role:'user',content:`${text}\n\n---\nEditor state: grid = ${S.grid}px (measured from the axes origin). Selected element ids: ${JSON.stringify([...sel])}.\nCurrent diagram:\n${state}`}];
-  msgs.push({role:'user',text});const m={role:'assistant',text:'思考中…',pending:true};msgs.push(m);$('cin').value='';renderChat();
+  msgs.push({role:'user',text});const m={role:'assistant',text:'Thinking…',pending:true};msgs.push(m);$('cin').value='';renderChat();
   const ctl=new AbortController();busy=ctl;$('cstop').hidden=false;$('csend').disabled=true;
   try{
-    const r=await sample.json(turns,{signal:ctl.signal,cache:false,onText:({text})=>{m.text='正在画图… '+text.length+' 字';const last=$('msgs').lastElementChild;if(last)last.textContent=m.text}});
-    m.pending=false;m.text=String((r&&r.reply)||'好了。').slice(0,4000);
+    const r=await sample.json(turns,{signal:ctl.signal,cache:false,onText:({text})=>{m.text='Drawing… '+text.length+' characters';const last=$('msgs').lastElementChild;if(last)last.textContent=m.text}});
+    m.pending=false;m.text=String((r&&r.reply)||'Done.').slice(0,4000);
     if(r&&r.diagram&&typeof r.diagram==='object'&&Array.isArray(r.diagram.els)){
       const els=cleanAll(r.diagram.els);
       if(els.length){m.prev=snapStr();act(()=>{S.els=els;if(typeof r.diagram.title==='string')S.title=r.diagram.title.slice(0,200);if(typeof r.diagram.caption==='string')S.caption=r.diagram.caption.slice(0,300);sel=new Set([...sel].filter(get))});syncCard()}
-      else m.text+='\n（返回的图形无法读取，画布没有改动）'}
+      else m.text+='\n(The returned graph could not be read, so the canvas was not changed.)'}
   }catch(err){m.pending=false;const c=err&&err.code;
-    if(c==='cancelled'){m.text='已停止。';m.err=true}
-    else{m.text=ERR[c]||'连接出错了，再试一次。';m.err=true;if(FATAL.includes(c))chatOff(ERR[c])}}
+    if(c==='cancelled'){m.text='Stopped.';m.err=true}
+    else{m.text=ERR[c]||'Connection error. Try again.';m.err=true;if(FATAL.includes(c))chatOff(ERR[c])}}
   finally{busy=null;$('cstop').hidden=true;if(!$('cin').disabled)$('csend').disabled=false;saveChat();renderChat()}
 }
 $('cf').onsubmit=e=>{e.preventDefault();send()};
@@ -646,9 +646,9 @@ $('cclr').onclick=()=>{if(busy)busy.abort();msgs=[];saveChat();renderChat()};
 /* ---------- start ---------- */
 syncCard();syncBar();setTool('select');updUR();renderChat();render();
 if(window.claude&&claude.use){
-  claude.use('sample').then(s=>{sample=s;if(s)$('cdot').className='dot ok';else chatOff('这个视图里不能使用 Claude')},()=>chatOff('这个视图里不能使用 Claude'));
+  claude.use('sample').then(s=>{sample=s;if(s)$('cdot').className='dot ok';else chatOff('Claude is not available in this view')},()=>chatOff('Claude is not available in this view'));
   claude.use('downloads').then(d=>{dl=d},()=>{});
-}else chatOff('在 Claude 里打开这个页面才能和 Claude 对话');
+}else chatOff('Open this page in Claude to chat with Claude');
 }
 </script>
 </body>

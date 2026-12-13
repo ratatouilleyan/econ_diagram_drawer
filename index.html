@@ -109,6 +109,8 @@ main{display:grid;grid-template-columns:62px minmax(0,1fr) 380px;min-height:0}
 .hm{max-width:1240px;margin:0 auto;padding:28px 16px 60px}
 .hm h1{font:600 clamp(30px,4vw,44px)/1.05 Outfit,sans-serif;margin:0 0 8px}
 .hm .sub{color:var(--mute);margin:0 0 22px}
+.warn{background:#fff4d6;color:#5a4300;border:1px solid #f0d58a;border-radius:18px;padding:12px 16px;margin:-8px 0 20px;font-size:14px;line-height:1.45}
+@media(prefers-color-scheme:dark){.warn{background:#3a3112;color:#f5e3a6;border-color:#6b5a22}}
 .hbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
 .hbar input{flex:1;min-width:200px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--pane);font-size:16px}
 .hbar .btn{height:44px}
@@ -271,6 +273,7 @@ main>*{min-height:0}
 <div class="hm">
   <h1>Your graphs</h1>
   <p class="sub" id="hsub">Create, edit and organise your economics diagrams.</p>
+  <div class="warn" id="hwarn" role="status" hidden></div>
   <div class="hbar">
     <input id="hq" type="search" placeholder="Search graphs…" aria-label="Search graphs" autocomplete="off">
     <div class="seg" role="group" aria-label="View">
@@ -278,6 +281,9 @@ main>*{min-height:0}
       <button id="vlist" aria-label="List view" title="List view"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
     </div>
     <button class="btn" id="hproj"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>New project</button>
+    <button class="btn" id="hbak" title="Download a file with all your graphs"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Back up</button>
+    <button class="btn" id="hres" title="Load graphs from a backup file"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Restore</button>
+    <input type="file" id="hfile" accept=".json,application/json" hidden>
   </div>
   <div class="hgrid">
     <aside class="side" id="side"></aside>
@@ -840,7 +846,9 @@ try{vmode=localStorage.getItem('econgraph-view')==='list'?'list':'grid'}catch(e)
 const col=()=>dbRef.collection('data/users/'+uidv);
 const writing={};let metaW=0;
 function setStatus(){const el=$('sst');if(!el)return;
-  el.textContent=!curId?'':!dbRef?(cloud==='local'?'· saved in this browser':'· saved in this browser (account not reachable)'):(saveT||writing[curId]?'· saving…':(S.synced?'· saved':'· saved in this browser'))}
+  el.textContent=!curId?'':cloud==='ro'?'· not saved (view-only access)':!dbRef?(cloud==='local'?'· saved in this browser':'· saved in this browser (account not reachable)'):(saveT||writing[curId]?'· saving…':(S.synced?'· saved':'· saved in this browser'))}
+const denied=e=>!!e&&/permission|denied|forbidden|unauth|not.?found|read.?only/i.test(String(e.code||'')+' '+String(e.message||''));
+function readOnly(){dbRef=null;cloud='ro';renderHome();setStatus()}
 async function pushGraph(id){
   if(!dbRef){setStatus();return}
   if(writing[id]){writing[id]=2;return}writing[id]=1;setStatus();
@@ -848,11 +856,11 @@ async function pushGraph(id){
       await col().doc(id).set({kind:'graph',title:g.title,caption:g.caption,els:g.els,grid:g.grid,showGrid:g.showGrid,snap:g.snap,project:g.project||'',updated:g.updated});
       if(writing[id]===2){writing[id]=1;continue}g.synced=true;break}
     saveLocal()}
-  catch(e){toast(e&&e.code==='quota_exceeded'?'Your storage is full: delete some graphs':'Could not save to your account; kept in this browser')}
+  catch(e){if(denied(e)){readOnly();return}toast(e&&e.code==='quota_exceeded'?'Your storage is full: delete some graphs':'Could not save to your account; kept in this browser')}
   finally{delete writing[id];setStatus()}}
 async function pushMeta(){if(!dbRef)return;if(metaW){metaW=2;return}metaW=1;
   try{for(;;){await dbRef.doc('data/users/'+uidv+'/meta').set({kind:'meta',projects:lib.projects});if(metaW===2){metaW=1;continue}break}}
-  catch(e){toast('Could not save projects to your account')}finally{metaW=0}}
+  catch(e){if(denied(e)){readOnly();return}toast('Could not save projects to your account')}finally{metaW=0}}
 function reconcile(snap){
   const remote={};let meta=null;const up=[];
   for(const d of snap.docs){const v=d.data();if(!v)continue;if(v.kind==='graph'){const g=cleanGraph({...v,synced:true});if(g)remote[d.id]=g}else if(v.kind==='meta')meta=v}
@@ -875,6 +883,8 @@ async function initCloud(){
   if(!(window.claude&&claude.use))return;
   try{const [u,d]=await Promise.all([claude.use('user'),claude.use('db')]);if(!u||!d){setStatus();return}
     const id=await u.id();if(!id){setStatus();return}
+    let cw=null;try{cw=u.can?await u.can('data.write'):null}catch(e){}
+    if(cw===false){cloud='ro';renderHome();setStatus();return}
     uidv=id;dbRef=d;cloud='loading';renderHome();setStatus();
     const timer=setTimeout(()=>{if(cloud==='loading'){cloud='slow';renderHome()}},10000);
     let first=true;
@@ -916,7 +926,10 @@ function renderHome(){
   $('cards').className='cards'+(vmode==='list'?' list':'');
   $('cards').innerHTML=`<button class="gc nc" id="cnew"><i>+</i>New graph</button>`+list.map(({id,g})=>`<div class="gc" role="button" tabindex="0" data-open="${esc(id)}"><div class="th">${thumb(g)}</div><div class="gi"><div><b>${esc(g.title||'Untitled graph')}</b><small>${esc(ago(g.updated))}${curProj==='_all'&&pname(g.project)?' · '+esc(pname(g.project)):''}</small></div><span class="more" role="button" tabindex="0" aria-label="Graph options" data-gmenu="${esc(id)}">⋯</span></div></div>`).join('')+
     (!list.length&&q?`<p class="empty">No graphs match “${esc(hq)}”.</p>`:'');
-  $('hsub').textContent=cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
+  $('hsub').textContent=cloud==='ro'?'Graphs are kept only while this window is open.':cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
+  const w=$('hwarn'),wt=cloud==='ro'?'You have view-only access to this app, so your graphs can’t be saved to your Claude account and will disappear when you close it. Ask the person who shared it to give you edit access (“Can interact” or higher). Until then, click Back up before you leave, and Restore to load that file next time.':
+    cloud==='off'||cloud==='local'?'Your account storage isn’t reachable here, so graphs are only kept in this browser and may be lost. Click Back up to keep a copy of your graphs.':'';
+  w.hidden=!wt;w.textContent=wt;
   $('vgrid').classList.toggle('on',vmode==='grid');$('vlist').classList.toggle('on',vmode==='list');
 }
 function newGraphIn(kind){const p=PRESETS[kind]();const id=gid();
@@ -982,6 +995,19 @@ function drawIcon(n=512){const c=document.createElement('canvas');c.width=c.heig
   return c.toDataURL('image/png')}
 try{const l=document.createElement('link');l.rel='icon';l.href=drawIcon(64);document.head.append(l)}catch(e){}
 /* ---------- start ---------- */
+$('hbak').onclick=async()=>{const n=Object.keys(lib.graphs).length;if(!n){toast('No graphs to back up yet');return}
+  const data=JSON.stringify({app:'econgraph',v:1,saved:Date.now(),projects:lib.projects,graphs:Object.fromEntries(Object.entries(lib.graphs).map(([id,g])=>[id,{...g,synced:false}]))});
+  const name='econgraph-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  if(dl){await saveFile(name,data);return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Saved '+name)}catch(e){toast('Download failed')}};
+$('hres').onclick=()=>$('hfile').click();
+$('hfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  let o;try{o=JSON.parse(await f.text())}catch(err){toast('That file isn’t an EconGraph backup');return}
+  if(!o||typeof o!=='object'||!o.graphs||typeof o.graphs!=='object'){toast('That file isn’t an EconGraph backup');return}
+  let n=0;const ps=cleanProjects(o.projects||[]);for(const p of ps)if(!lib.projects.some(q=>q.id===p.id))lib.projects.push(p);
+  for(const [id,v] of Object.entries(o.graphs)){const g=cleanGraph({...v,synced:false});if(!g)continue;
+    const cur=lib.graphs[id];if(cur&&cur.updated>=g.updated)continue;const k=/^[\w-]{1,40}$/.test(id)?id:gid();lib.graphs[k]=g;n++;pushGraph(k)}
+  saveLocal();pushMeta();renderHome();toast(n?'Restored '+n+' graph'+(n>1?'s':''):'Nothing new in that backup')};
 syncBar();setTool('select');updUR();route();if(!curId)renderHome();initCloud();
 if(window.claude&&claude.use)claude.use('desktop').then(async d=>{if(!d)return;
   if(d.app&&d.app.dock){d.app.dock.setIcon(drawIcon(512)).catch(()=>{});return}

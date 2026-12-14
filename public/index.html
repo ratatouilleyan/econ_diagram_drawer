@@ -211,6 +211,11 @@ main>*{min-height:0}
 .tg{border-radius:999px;background:var(--in);border-color:transparent;height:36px;padding:0 14px}
 #chat{border-radius:30px;overflow:hidden}
 .ch{padding:16px 18px;border-bottom:1px solid var(--line)}
+.ch .cbtn{height:30px;font-size:13px;padding:0 10px}
+main.nochat{grid-template-columns:66px minmax(0,1fr)!important}main.nochat #chat{display:none}
+@media(max-width:900px){main.nochat{grid-template-columns:56px minmax(0,1fr)!important}}
+.kf{display:flex;flex-direction:column;gap:8px;margin-top:12px}.kf input{height:40px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--in);color:var(--ink);font-size:14px}
+.kf .row{display:flex;gap:8px;flex-wrap:wrap}.kf small{color:var(--mute)}.kf a{color:inherit}
 .ch b{font:600 19px Outfit,sans-serif}
 .ch .btn{height:34px;padding:0 14px;box-shadow:none;background:var(--in);border-color:transparent}
 .m{border-radius:20px;font-size:14.5px}
@@ -306,6 +311,7 @@ main>*{min-height:0}
   </select>
   <button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="btn" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button class="btn" id="cshow" hidden title="Show the Claude panel">Claude</button>
   <button class="btn hide-s" id="copysvg">Copy SVG</button>
   <button class="btn hide-m" id="dlsvg">Download SVG</button>
   <button class="btn pri" id="dlpng">Download PNG</button>
@@ -336,7 +342,7 @@ main>*{min-height:0}
     </div>
   </section>
   <aside id="chat">
-    <div class="ch"><span class="dot" id="cdot"></span><b>Claude</b><button class="btn" id="cclr" style="height:30px;font-size:13px">Clear chat</button></div>
+    <div class="ch"><span class="dot" id="cdot"></span><b>Claude</b><span style="flex:1"></span><button class="btn cbtn" id="ckey" hidden>API key</button><button class="btn cbtn" id="cclr">Clear chat</button><button class="btn cbtn" id="chide" title="Hide the Claude panel" aria-label="Hide the Claude panel">Hide</button></div>
     <div id="msgs"></div>
     <div id="sugg"></div>
     <form id="cf">
@@ -802,7 +808,7 @@ function loadChat(){msgs=[];try{const m=JSON.parse(localStorage.getItem(CKEY+'-'
 const SUG=['Draw supply and demand with equilibrium P_e and Q_e','Shift demand right to D_2, mark the new equilibrium and add an arrow','Add a per-unit indirect tax; shade tax revenue and welfare loss','Turn this into a negative consumption externality (MPB > MSB)','Draw a monopoly: AR = D, MR, MC, AC, with abnormal profit shaded','Draw AD/AS showing an inflationary gap'];
 function saveChat(){if(!curId)return;try{localStorage.setItem(CKEY+'-'+curId,JSON.stringify(msgs.slice(-40)))}catch(e){}}
 function renderChat(){const box=$('msgs');box.textContent='';
-  if(!msgs.length&&chatNote){const d=document.createElement('div');d.className='intro';d.innerHTML=chatNote;box.append(d)}
+  if(chatNote){const d=document.createElement('div');d.className='intro';d.innerHTML=chatNote;box.append(d)}
   else if(!msgs.length){const d=document.createElement('div');d.className='intro';d.innerHTML='<b>Tell me what to draw or change.</b><br>I can see the whole graph on the left, including what you have selected. My changes go straight onto the canvas, and Ctrl+Z undoes them.';box.append(d)}
   for(const m of msgs){const d=document.createElement('div');d.className='m '+m.role+(m.pending?' pending':'')+(m.err?' err':'');d.textContent=m.text;
     if(m.prev&&!m.pending){const b=document.createElement('button');b.className='rv';b.textContent='Undo this change';b.onclick=()=>{cancelPlacing();act(()=>{const o=JSON.parse(m.prev);S.title=o.title;S.caption=o.caption;S.els=o.els;sel.clear()});syncCard();toast('Restored to before this change')};d.append(b)}
@@ -811,14 +817,13 @@ function renderChat(){const box=$('msgs');box.textContent='';
   $('sugg').innerHTML=msgs.length||$('cin').disabled?'':SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
 }
 $('sugg').onclick=e=>{const b=e.target.closest('button');if(b){$('cin').value=b.textContent;send()}};
-const ERR={bad_code:'That access code is wrong. Send again to enter it.',network:'Could not reach the server. Check your connection and try again.',not_granted:'This page has not been allowed to use Claude.',sampling_disabled:'Claude is not available for this account.',not_declared:'Claude is not turned on for this page.',capability_disabled:'Claude is not available in this view.',capability_removed:'Claude is not available in this view.',rate_limited:'Too many requests or usage limit reached. Try again later.',session_expired:'Your session expired. Sign in to Claude again.',refused:'Claude did not handle this request. Try wording it differently.',invalid_json:'Claude replied in the wrong format. Send it again.',empty_completion:'Claude did not reply. Try wording it differently.',prompt_too_large:'The graph is too large. Delete some objects and try again.'};
+const ERR={network:'Could not reach the server. Check your connection and try again.',not_granted:'This page has not been allowed to use Claude.',sampling_disabled:'Claude is not available for this account.',not_declared:'Claude is not turned on for this page.',capability_disabled:'Claude is not available in this view.',capability_removed:'Claude is not available in this view.',rate_limited:'Too many requests or usage limit reached. Try again later.',session_expired:'Your session expired. Sign in to Claude again.',refused:'Claude did not handle this request. Try wording it differently.',invalid_json:'Claude replied in the wrong format. Send it again.',empty_completion:'Claude did not reply. Try wording it differently.',prompt_too_large:'The graph is too large. Delete some objects and try again.'};
 Object.assign(ERR,{bad_key:'The site’s Anthropic API key was rejected. The site owner needs to check it.',not_configured:'Claude chat isn’t connected on this site.',api_error:'Claude had a problem answering. Try again.',bad_request:'That request could not be sent. Try a shorter message.'});
 const FATAL=['bad_key','not_configured','not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
 function chatOff(msg){$('cdot').className='dot';$('cin').disabled=true;$('csend').disabled=true;$('cin').placeholder=msg}
 async function send(){
   const text=$('cin').value.trim();if(!text||busy)return;
   if(!sample){toast('Claude is not connected yet');return}
-  if(sample===webSample&&webCode&&!(await needCode()))return;
   cancelPlacing();end();const at=curId;
   const hist=msgs.filter(m=>!m.err&&!m.pending).slice(-10).map(m=>({role:m.role,content:m.text}));
   const state=JSON.stringify({title:S.title,caption:S.caption,els:S.els});
@@ -1065,37 +1070,51 @@ if(window.claude&&claude.use)claude.use('desktop').then(async d=>{if(!d)return;
   const st=await d.install?.state().catch(()=>null);if(st!=='available'&&st!=='installed')return;
   const b=document.createElement('button');b.className='btn';b.textContent=st==='installed'&&d.install.open?'Open app':'Install as app';
   b.onclick=()=>(st==='installed'&&d.install.open?d.install.open():d.install.request()).catch(()=>{});$('hnew').before(b)},()=>{});
-/* Hosted version (e.g. Netlify): chat goes through /api/claude with the site's own API key. */
-const CODEKEY='econgraph-chat-code';let webCode=false;
-const webSample={async json(turns,{signal,onText}={}){
-  const h={'content-type':'application/json'};try{const c=localStorage.getItem(CODEKEY);if(c)h['x-access-code']=c}catch(e){}
-  let res;try{res=await fetch('/api/claude',{method:'POST',headers:h,body:JSON.stringify({messages:turns}),signal})}
-  catch(e){const x=new Error('net');x.code=e&&e.name==='AbortError'?'cancelled':'network';throw x}
-  if(!res.ok){let c='api_error';try{c=(await res.json()).error||c}catch(e){}
-    if(c==='bad_code'){try{localStorage.removeItem(CODEKEY)}catch(e){}}const x=new Error(c);x.code=c;throw x}
-  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',done=false;
-  try{for(;;){const {value,done:d}=await rd.read();if(d)break;buf+=dec.decode(value,{stream:true});let i;
-    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line.trim())continue;const ev=JSON.parse(line);
-      if(ev.t==='d'){text+=ev.v;onText&&onText({text})}else if(ev.t==='err'){const x=new Error(ev.code);x.code=ev.code;throw x}else if(ev.t==='end')done=true}}}
-  catch(e){if(e&&e.code)throw e;const x=new Error('net');x.code=signal&&signal.aborted?'cancelled':'network';throw x}
-  if(!done){const x=new Error('net');x.code='network';throw x}
+/* Hosted version (e.g. Netlify): each person can add their own Anthropic API key.
+   The key is kept in this browser only and sent only to Anthropic. */
+const AKEY='econgraph-anthropic-key',HIDEKEY='econgraph-chat-hidden';
+const getKey=()=>{try{return localStorage.getItem(AKEY)||''}catch(e){return ''}};
+let SDK=null;
+async function loadSDK(){if(!SDK){const m=await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm');SDK=m.default||m.Anthropic}return SDK}
+const keySample={async json(turns,{signal,onText}={}){
+  const fail=c=>{const x=new Error(c);x.code=c;return x};
+  let A;try{A=await loadSDK()}catch(e){throw fail('network')}
+  const client=new A({apiKey:getKey(),dangerouslyAllowBrowser:true});
+  const stream=client.beta.messages.stream({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'medium'},
+    betas:['server-side-fallback-2026-07-01'],fallbacks:'default',messages:turns},{signal});
+  let text='';stream.on('text',d=>{text+=d;onText&&onText({text})});
+  let msg;try{msg=await stream.finalMessage()}
+  catch(e){if(e instanceof A.APIUserAbortError||(signal&&signal.aborted))throw fail('cancelled');
+    if(e instanceof A.AuthenticationError||e instanceof A.PermissionDeniedError)throw fail('bad_key');
+    if(e instanceof A.RateLimitError)throw fail('rate_limited');
+    if(e instanceof A.APIConnectionError)throw fail('network');
+    if(e instanceof A.APIError&&/credit balance/i.test(e.message||''))throw fail('no_credit');
+    if(e instanceof A.APIError&&e.status===529)throw fail('overloaded');
+    throw fail('api_error')}
+  if(msg.stop_reason==='refusal')throw fail('refused');
   const t=text.replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');
-  try{return JSON.parse(t.slice(a,b+1))}catch(e){const x=new Error('invalid_json');x.code='invalid_json';throw x}}};
-async function initWebChat(){
-  let info=null;try{const r=await fetch('/api/claude',{cache:'no-store'});if(r.ok)info=await r.json()}catch(e){}
-  if(!info||!info.configured){
-    chatNote='<b>Claude chat isn’t connected on this site.</b><br>It needs an Anthropic API key, and none has been added. Everything else (drawing, saving, export) works normally.<br><br><small>Site owner: add <code>ANTHROPIC_API_KEY</code> in Netlify’s environment variables and redeploy. See the README.</small>';
-    chatOff('Claude chat isn’t connected on this site');renderChat();return}
-  webCode=!!info.needsCode;if(info.needsCode){let has=false;try{has=!!localStorage.getItem(CODEKEY)}catch(e){}
-    if(!has)chatNote='<b>Claude chat needs an access code on this site.</b><br>Ask the person who runs this site for it. You’ll be asked for it when you send your first message.'}
-  sample=webSample;$('cdot').className='dot ok';renderChat()}
-async function needCode(){let c=null;try{c=localStorage.getItem(CODEKEY)}catch(e){}if(c)return true;
-  const v=await ask({title:'Access code',input:'',ok:'Use code'});if(v==null||!v.trim())return false;
-  try{localStorage.setItem(CODEKEY,v.trim())}catch(e){}chatNote='';return true}
+  try{return JSON.parse(t.slice(a,b+1))}catch(e){throw fail('invalid_json')}}};
+Object.assign(ERR,{bad_key:'Your API key was not accepted. Click “API key” at the top of this panel to check it.',no_credit:'Your Anthropic account has no credit left. Add credit at console.anthropic.com.',overloaded:'Claude is busy right now. Try again in a minute.'});
+const KEYFORM='<b>Connect Claude with your own API key</b><br>Claude can draw and change graphs for you. Add an Anthropic API key to turn it on; messages are billed to your key.'+
+  '<div class="kf"><input id="kin" type="password" placeholder="sk-ant-…" autocomplete="off" aria-label="Anthropic API key"><div class="row"><button class="btn pri" id="ksave">Save key</button><button class="btn" id="khide">Hide this panel</button></div>'+
+  '<small>Your key is stored only in this browser and sent only to Anthropic. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Don’t add it on a shared computer.</small></div>';
+function webChatState(){
+  if(getKey()){chatNote='';sample=keySample;$('cdot').className='dot ok';$('cin').disabled=false;$('csend').disabled=!!busy;$('cin').placeholder='Ask Claude to draw or change the graph';$('ckey').hidden=false}
+  else{sample=null;chatNote=KEYFORM;chatOff('Add your API key above to chat with Claude');$('ckey').hidden=true}
+  renderChat()}
+$('msgs').addEventListener('click',e=>{
+  if(e.target.id==='khide')setChatHidden(true);
+  if(e.target.id==='ksave'){const v=$('kin').value.trim();if(!/^sk-ant-/.test(v)){toast('That doesn’t look like an Anthropic API key (it starts with sk-ant-)');return}
+    try{localStorage.setItem(AKEY,v)}catch(err){toast('Could not save the key in this browser');return}webChatState();toast('Key saved. Claude is ready.')}});
+$('msgs').addEventListener('keydown',e=>{if(e.target.id==='kin'&&e.key==='Enter'){e.preventDefault();$('ksave').click()}});
+$('ckey').onclick=()=>popMenu($('ckey'),[['Replace key',()=>{try{localStorage.removeItem(AKEY)}catch(e){}webChatState();setTimeout(()=>$('kin')&&$('kin').focus(),30)}],['Remove key from this browser',()=>{try{localStorage.removeItem(AKEY)}catch(e){}webChatState();toast('Key removed')},true]]);
+function setChatHidden(h){document.querySelector('main').classList.toggle('nochat',h);$('cshow').hidden=!h;try{h?localStorage.setItem(HIDEKEY,'1'):localStorage.removeItem(HIDEKEY)}catch(e){}}
+$('chide').onclick=()=>setChatHidden(true);$('cshow').onclick=()=>setChatHidden(false);
+try{if(localStorage.getItem(HIDEKEY))setChatHidden(true)}catch(e){}
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(s)$('cdot').className='dot ok';else chatOff('Claude is not available in this view')},()=>chatOff('Claude is not available in this view'));
   claude.use('downloads').then(d=>{dl=d},()=>{});
-}else initWebChat();
+}else webChatState();
 }
 </script>
 </body>

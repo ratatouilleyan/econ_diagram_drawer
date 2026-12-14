@@ -5,7 +5,7 @@ An economics diagram editor (IB style) with snapping to grid points, intersectio
 The same page runs in two places:
 
 - **As a Claude artifact.** Chat uses each viewer's own Claude account, and graphs save to their Claude account.
-- **As a normal website** (Netlify). Graphs save in each visitor's browser; Back up / Restore moves them between devices. Claude chat stays off until you connect an Anthropic API key.
+- **As a normal website** (Netlify). Graphs save in the browser, or in an account after signing in. Claude chat works when a visitor adds their own Anthropic API key, or they can hide the panel.
 
 ## Files
 
@@ -13,36 +13,25 @@ The same page runs in two places:
 |---|---|
 | `public/index.html` | The whole app (one file) |
 | `public/econgraph-icon-1024.png` | App / Dock icon |
-| `netlify/functions/claude.mjs` | Serverless function at `/api/claude` that relays chat to the Claude API |
 | `supabase/schema.sql` | Database table and privacy rule for sign-in and cloud save |
-| `netlify.toml` | Publish `public/`, functions in `netlify/functions` |
+| `netlify.toml` | Publish `public/` (no build step, no functions) |
 
 ## Deploy on Netlify
 
 1. In Netlify: **Add new site → Import an existing project**, then pick this GitHub repo and branch.
-2. Leave the build command empty. Netlify reads `netlify.toml` (publish directory `public`) and installs the function's dependency from `package.json`.
-3. Deploy. The editor works straight away, and the chat panel says Claude chat isn't connected.
+2. Leave the build command empty. Netlify reads `netlify.toml` (publish directory `public`).
+3. Deploy.
 
-## Turn on Claude chat (optional)
+## Claude chat on the website
 
-Note: Netlify's **AI Gateway** can add an `ANTHROPIC_API_KEY` to your functions automatically and bill the usage to your Netlify credits. That is why chat stays off until you also set `CLAUDE_CHAT=on`.
+There is no server and no shared key. Each person who wants chat pastes their **own Anthropic API key** into the Claude panel:
 
-1. Get an API key at <https://console.anthropic.com> (**API keys**). It is billed separately from a claude.ai subscription.
-2. In Netlify: **Site configuration → Environment variables**, add:
+- The key is saved only in that browser (localStorage) and sent only to `api.anthropic.com`, directly from the browser.
+- Messages are billed to that person's Anthropic account, never to you or your Netlify credits.
+- **API key** at the top of the panel replaces or removes the key.
+- **Hide** closes the panel; the **Claude** button in the top bar brings it back. The choice is remembered.
 
-   | Variable | Required | Meaning |
-   |---|---|---|
-   | `CLAUDE_CHAT` | yes | Set to `on`. Chat stays off without it, even if a key exists. |
-   | `ANTHROPIC_API_KEY` | yes | Your key. Every chat message on the site is billed to it. |
-   | `CHAT_ACCESS_CODE` | strongly recommended | A code people must type before chatting. Without it, **anyone with the link can spend your key.** |
-   | `CLAUDE_MODEL` | no | Default `claude-opus-5-5`. |
-   | `CLAUDE_EFFORT` | no | `low`, `medium` (default) or `high`. `low` is faster and cheaper. |
-
-3. Redeploy (**Deploys → Trigger deploy**). Environment variables only take effect on a new deploy.
-
-The key stays on the server. The page only ever talks to `/api/claude`, never to Anthropic directly.
-
-Tip: set a monthly spend limit for the key in the Anthropic Console.
+Keys come from <https://console.anthropic.com/settings/keys>. Don't add a key on a shared computer.
 
 ## Sign-in and cloud save (Supabase, optional)
 
@@ -60,4 +49,4 @@ Supabase's built-in email sender is rate-limited and meant for testing. If many 
 
 ## Netlify usage
 
-The site is about 31 KB compressed, so traffic costs very little (roughly 1 credit per 1,000 visits). Each production deploy costs 15 credits, so batch your changes. Chat requests also use a little function compute.
+The site is about 31 KB compressed, so traffic costs very little (roughly 1 credit per 1,000 visits). Each production deploy costs 15 credits, so batch your changes.

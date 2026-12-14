@@ -362,7 +362,7 @@ const COLORS=['#ef4444','#3b82f6','#22c55e','#f59e0b','#8b5cf6','#ec4899','#14b8
 const GRIDS=[1,2,5,10,20,25,40,50];
 
 /* ---------- element model ---------- */
-const NUMS={axes:['x','y','w','h'],line:['x1','y1','x2','y2','w','ldx','ldy'],curve:['x1','y1','cx','cy','x2','y2','w','ldx','ldy'],point:['x','y','r','ldx','ldy'],text:['x','y','size'],area:['op']};
+const NUMS={axes:['x','y','w','h'],line:['x1','y1','x2','y2','w','ldx','ldy'],curve:['x1','y1','cx','cy','x2','y2','w','ldx','ldy'],point:['x','y','r','gw','ldx','ldy'],text:['x','y','size'],area:['op']};
 const NEED={axes:['x','y','w','h'],line:['x1','y1','x2','y2'],curve:['x1','y1','cx','cy','x2','y2'],point:['x','y'],text:['x','y'],area:[]};
 const STRS={axes:['xl','yl'],line:['label'],curve:['label'],point:['label','xl','yl'],text:['text'],area:[]};
 function cleanEl(o,seen){
@@ -375,7 +375,7 @@ function cleanEl(o,seen){
   for(const k of STRS[o.type])e[k]=String(o[k]??'').slice(0,160);
   if(o.type!=='axes')e.color=/^#[0-9a-f]{3,8}$/i.test(o.color)?o.color:(o.type==='area'?'#06b6d4':o.type==='point'?'#2563eb':'#111111');
   if(o.type==='line'||o.type==='curve'){e.dash=['solid','dashed','dotted'].includes(o.dash)?o.dash:'solid';e.arrow=['none','end','both'].includes(o.arrow)?o.arrow:'none';e.w=e.w||2.5;e.ldx=e.ldx||0;e.ldy=e.ldy||0}
-  if(o.type==='point'){e.guides=!!o.guides;e.r=e.r||5;e.ldx=e.ldx||0;e.ldy=e.ldy||0}
+  if(o.type==='point'){e.guides=!!o.guides;e.r=e.r||5;e.gw=Math.max(.5,Math.min(8,e.gw||1.8));e.gs=['dashed','dotted','solid'].includes(o.gs)?o.gs:'dashed';e.ldx=e.ldx||0;e.ldy=e.ldy||0}
   if(o.type==='text'){e.bold=!!o.bold;e.size=e.size||18}
   if(o.type==='area'){e.pts=(Array.isArray(o.pts)?o.pts:[]).map(p=>Array.isArray(p)?[r2(+p[0]),r2(+p[1])]:[NaN,NaN]).filter(p=>p.every(Number.isFinite));if(e.pts.length<3)return null;e.op=e.op??.35}
   if(o.type==='axes'){e.w=Math.max(40,e.w);e.h=Math.max(40,e.h)}
@@ -513,7 +513,7 @@ function drawEl(e,o={}){
     if(e.label){const l=lp(e);s+=rich(e.label,l.x,l.y,{color:c,anchor:l.a,bold:true})}
     break}
   case 'point':{const a=(o.els||S.els).find(q=>q.type==='axes');
-    if(e.guides&&a)s+=`<path d="M${e.x} ${e.y}V${a.y}M${e.x} ${e.y}H${a.x}" fill="none" stroke="#8a8f9c" stroke-width="1.3" stroke-dasharray="5 4"/>`;
+    if(e.guides&&a)s+=`<path d="M${e.x} ${e.y}V${a.y}M${e.x} ${e.y}H${a.x}" fill="none" stroke="#4b5160" stroke-width="${e.gw||1.8}"${(e.gs||'dashed')==='solid'?'':` stroke-dasharray="${e.gs==='dotted'?`0.1 ${3*(e.gw||1.8)}" stroke-linecap="round`:`${4+2*(e.gw||1.8)} ${3+1.5*(e.gw||1.8)}`}"`}/>`;
     if(a&&e.xl)s+=rich(e.xl,e.x,a.y+24,{anchor:'middle',size:17});
     if(a&&e.yl)s+=rich(e.yl,a.x-10,e.y+6,{anchor:'end',size:17});
     s+=hit(`<circle cx="${e.x}" cy="${e.y}" r="${r2(12/Z)}" fill="transparent"/>`)+halo(`<circle cx="${e.x}" cy="${e.y}" r="${(+e.r||5)+5/Z}" fill="#1240e0" fill-opacity=".25"/>`)+
@@ -701,7 +701,7 @@ const STY=[['w','Width','num',.5,10,.5],['dash','Line style','sel',DASH],['arrow
 const F={
   line:[['label','Label (P_1 = subscript)','text'],...STY,['@p1','Start'],['@p2','End']],
   curve:[['label','Label','text'],...STY,['@p1','Start'],['@c','Control'],['@p2','End']],
-  point:[['label','Point label','text'],['xl','x-axis label','text'],['yl','y-axis label','text'],['guides','Dashed lines to axes','chk'],['r','Size','num',2,14,1],['@p','Position']],
+  point:[['label','Point label','text'],['xl','x-axis label','text'],['yl','y-axis label','text'],['guides','Dashed lines to axes','chk'],['gw','Dashed line width','num',.5,8,.5],['gs','Dashed line style','sel',DASH],['r','Size','num',2,14,1],['@p','Position']],
   text:[['text','Text','text'],['size','Font size','num',10,64,1],['bold','Bold','chk'],['@p','Position']],
   area:[['op','Opacity','range',.05,.9,.05]],
   axes:[['xl','x-axis title','text'],['yl','y-axis title','text'],['w','Length','num',40,1000,10],['h','Height','num',40,700,10]]
@@ -785,7 +785,7 @@ Element types:
 - axes: {"id","type":"axes","x","y","w","h","xl","yl"} — origin (x,y), x-axis length w, y-axis height h, xl = x-axis title, yl = y-axis title. Normally exactly one: origin (100,600), w 820, h 520.
 - line: {"id","type":"line","x1","y1","x2","y2","label","color","w","dash","arrow"} — straight line or straight-line curve (D, S, MSC, MPB, AD, SRAS, LRAS vertical, price floor/ceiling horizontal). w = stroke width (2.5 default), dash "solid"|"dashed"|"dotted", arrow "none"|"end"|"both" (use arrows for shifts). The label is drawn just past the (x2,y2) end, so put (x2,y2) at the end where the label belongs (usually the right end).
 - curve: {"id","type":"curve","x1","y1","cx","cy","x2","y2", plus the line style fields} — quadratic Bézier with control point (cx,cy). For MC, AC, AVC, PPC, Lorenz curve, Phillips curve, Laffer curve.
-- point: {"id","type":"point","x","y","label","color","r":5,"guides":true|false,"xl","yl"} — a dot. guides draws dashed lines straight down and left to the axes; xl is the label written under the x-axis at the point's x (e.g. "Q_1"), yl the label left of the y-axis at its y (e.g. "P_1").
+- point: {"id","type":"point","x","y","label","color","r":5,"guides":true|false,"gw":1.8,"gs":"dashed","xl","yl"} — a dot. guides draws dashed lines straight down and left to the axes; gw is their width (default 1.8) and gs their style (dashed, dotted or solid); xl is the label written under the x-axis at the point's x (e.g. "Q_1"), yl the label left of the y-axis at its y (e.g. "P_1").
 - text: {"id","type":"text","x","y","text","color","size":18,"bold":false} — (x,y) is the left baseline.
 - area: {"id","type":"area","pts":[[x,y],...],"color","op":0.35} — shaded polygon: surplus, welfare loss, tax revenue, shortage, etc.
 In labels and text, _ makes a subscript and ^ a superscript: "P_1", "Q_{max}", "x^2".

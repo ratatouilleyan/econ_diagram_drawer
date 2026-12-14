@@ -14,6 +14,7 @@ The same page runs in two places:
 | `public/index.html` | The whole app (one file) |
 | `public/econgraph-icon-1024.png` | App / Dock icon |
 | `netlify/functions/claude.mjs` | Serverless function at `/api/claude` that relays chat to the Claude API |
+| `supabase/schema.sql` | Database table and privacy rule for sign-in and cloud save |
 | `netlify.toml` | Publish `public/`, functions in `netlify/functions` |
 
 ## Deploy on Netlify
@@ -39,6 +40,20 @@ The same page runs in two places:
 The key stays on the server. The page only ever talks to `/api/claude`, never to Anthropic directly.
 
 Tip: set a monthly spend limit for the key in the Anthropic Console.
+
+## Sign-in and cloud save (Supabase, optional)
+
+Without this, the website saves graphs in each visitor's browser only.
+
+1. In Supabase, open **SQL Editor → New query**, paste `supabase/schema.sql`, and click **Run**.
+2. **Authentication → URL Configuration**: set **Site URL** to your Netlify address (e.g. `https://your-site.netlify.app`) and add the same address to **Redirect URLs**.
+3. **Authentication → Sign In / Providers**: make sure **Email** is enabled.
+4. **Project Settings → API Keys**: copy the **publishable** key (or the legacy **anon** key). Paste it into `SUPA_KEY` near the top of the login section in `public/index.html` (`SUPA_URL` is already set). This key is meant to be public; never put the `service_role` / secret key in the page.
+5. Deploy.
+
+People click **Sign in** on the home page, type their email, and open the link it sends **in the same browser**. Their graphs then sync to any device they sign in on. Graphs already in the browser are uploaded the first time they sign in.
+
+Supabase's built-in email sender is rate-limited and meant for testing. If many people sign up, add your own SMTP sender under **Authentication → Emails**. Free Supabase projects pause after about a week without use; restore them from the dashboard.
 
 ## Netlify usage
 

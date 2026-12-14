@@ -268,6 +268,7 @@ main>*{min-height:0}
 <div id="home">
 <div class="hh">
   <div class="logo" style="margin-right:auto"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><div>EconGraph<small>Economics diagram studio</small></div></div>
+  <button class="btn" id="hacct" hidden></button>
   <button class="btn pri" id="hnew"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New graph</button>
 </div>
 <div class="hm">
@@ -895,6 +896,53 @@ async function initCloud(){
       ()=>{clearTimeout(timer);dbRef=null;cloud='off';renderHome();setStatus()});
   }catch(e){dbRef=null;cloud='off';renderHome();setStatus()}}
 
+/* ---------- website login (Supabase) ---------- */
+/* Fill these in for the hosted version. The publishable/anon key is meant to be public;
+   Row Level Security in the database keeps each person's graphs private. */
+const SUPA_URL='https://ctmvcluymzsdqfealkuu.supabase.co';
+const SUPA_KEY='';
+let supa=null,acct=null,supaCh=null;
+function supaDb(){
+  const T=()=>supa.from('graphs');
+  const fail=e=>{const x=new Error(e.message||'db');x.code=e.code||'db_error';throw x};
+  const docOf=row=>({id:row.id,data:()=>row.data,exists:true});
+  const ref=id=>({async set(v){const {error}=await T().upsert({user_id:acct.id,id,data:v,updated_at:new Date().toISOString()});if(error)fail(error)},
+    async delete(){const {error}=await T().delete().eq('user_id',acct.id).eq('id',id);if(error)fail(error)}});
+  return {
+    doc:path=>ref(path.split('/').pop()),
+    collection:()=>({doc:ref,onSnapshot(cb,onErr){
+      (async()=>{const {data,error}=await T().select('id,data').eq('user_id',acct.id);if(error){onErr&&onErr(error);return}
+        cb({metadata:{fromCache:false},docs:data.map(docOf),docChanges:()=>[]});
+        supaCh=supa.channel('graphs-'+acct.id).on('postgres_changes',{event:'*',schema:'public',table:'graphs',filter:'user_id=eq.'+acct.id},pl=>{
+          const del=pl.eventType==='DELETE',row=del?pl.old:pl.new;if(!row||!row.id)return;
+          const d={id:row.id,data:()=>del?{kind:row.id==='meta'?'meta':'graph'}:row.data};
+          cb({metadata:{fromCache:false},docs:[],docChanges:()=>[{type:del?'removed':'modified',doc:d}]})}).subscribe()})();
+      return ()=>{}}})}}
+function syncAcctBtn(){const b=$('hacct');if(!b)return;b.hidden=!supa;b.textContent=acct?acct.email:'Sign in';b.title=acct?'Account':'Sign in to save your graphs to your account'}
+async function startAcct(user){
+  if(acct&&acct.id===user.id)return;acct={id:user.id,email:user.email||'your account'};uidv=user.id;dbRef=supaDb();cloud='loading';syncAcctBtn();renderHome();setStatus();
+  let first=true;col().onSnapshot(snap=>{if(first){first=false;reconcile(snap)}else applySnap(snap)},()=>{dbRef=null;cloud='off';renderHome();setStatus()})}
+async function initSupa(){
+  if(!SUPA_URL||!SUPA_KEY)return;
+  try{await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';sc.onload=res;sc.onerror=rej;document.head.append(sc)})}
+  catch(e){return}
+  supa=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:true}});syncAcctBtn();
+  supa.auth.onAuthStateChange((ev,sess)=>{if(sess&&sess.user)setTimeout(()=>startAcct(sess.user),0)});
+  const {data}=await supa.auth.getSession();if(data&&data.session)startAcct(data.session.user);
+  if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash)}
+async function signIn(){
+  const v=await ask({title:'Sign in or create an account',text:'Enter your email. We’ll send you a sign-in link — open it in this browser.',input:'',ok:'Send link'});
+  if(v==null)return;const email=v.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Enter a valid email address');return}
+  const {error}=await supa.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  toast(error?('Could not send the link: '+error.message):'Check your email for the sign-in link')}
+async function signOut(){
+  const ok=await ask({title:'Sign out?',text:'Your graphs stay in your account. They’ll be removed from this browser.',ok:'Sign out'});if(!ok)return;
+  if(supaCh)supa.removeChannel(supaCh);supaCh=null;await supa.auth.signOut();
+  acct=null;dbRef=null;uidv=null;cloud='local';lib={graphs:{},projects:[]};saveLocal();
+  try{for(const k of Object.keys(localStorage))if(k.startsWith(CKEY+'-'))localStorage.removeItem(k)}catch(e){}
+  if(curId)showHome();syncAcctBtn();renderHome();toast('Signed out')}
+$('hacct').onclick=()=>{if(!supa)return;acct?signOut():signIn()};
+
 /* ---------- views ---------- */
 function leaveEditor(){if(busy)busy.abort();cancelPlacing();end();if(saveT){clearTimeout(saveT);saveT=0;if(curId)pushGraph(curId)}closeMenu()}
 function openGraph(id,push=true){
@@ -929,7 +977,7 @@ function renderHome(){
   $('cards').className='cards'+(vmode==='list'?' list':'');
   $('cards').innerHTML=`<button class="gc nc" id="cnew"><i>+</i>New graph</button>`+list.map(({id,g})=>`<div class="gc" role="button" tabindex="0" data-open="${esc(id)}"><div class="th">${thumb(g)}</div><div class="gi"><div><b>${esc(g.title||'Untitled graph')}</b><small>${esc(ago(g.updated))}${curProj==='_all'&&pname(g.project)?' · '+esc(pname(g.project)):''}</small></div><span class="more" role="button" tabindex="0" aria-label="Graph options" data-gmenu="${esc(id)}">⋯</span></div></div>`).join('')+
     (!list.length&&q?`<p class="empty">No graphs match “${esc(hq)}”.</p>`:'');
-  $('hsub').textContent=!window.claude?'Saved in this browser on this device. Use Back up and Restore to move graphs to another device.':cloud==='ro'?'Graphs are kept only while this window is open.':cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
+  $('hsub').textContent=acct&&cloud==='ok'?'Saved to your account ('+acct.email+'). Sign in on any device to open them.':acct&&cloud==='loading'?'Loading your saved graphs…':acct&&cloud==='off'?'Your account can’t be reached right now; graphs are kept in this browser.':!window.claude?(SUPA_KEY?'Saved in this browser only. Sign in to keep them in your account and open them on any device.':'Saved in this browser on this device. Use Back up and Restore to move graphs to another device.'):cloud==='ro'?'Graphs are kept only while this window is open.':cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
   const w=$('hwarn'),wt=cloud==='ro'?'You have view-only access to this app, so your graphs can’t be saved to your Claude account and will disappear when you close it. Ask the person who shared it to give you edit access (“Can interact” or higher). Until then, click Back up before you leave, and Restore to load that file next time.':
     cloud==='off'||(cloud==='local'&&window.claude)?'Your account storage isn’t reachable here, so graphs are only kept in this browser and may be lost. Click Back up to keep a copy of your graphs.':'';
   w.hidden=!wt;w.textContent=wt;
@@ -1011,7 +1059,7 @@ $('hfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target
   for(const [id,v] of Object.entries(o.graphs)){const g=cleanGraph({...v,synced:false});if(!g)continue;
     const cur=lib.graphs[id];if(cur&&cur.updated>=g.updated)continue;const k=/^[\w-]{1,40}$/.test(id)?id:gid();lib.graphs[k]=g;n++;pushGraph(k)}
   saveLocal();pushMeta();renderHome();toast(n?'Restored '+n+' graph'+(n>1?'s':''):'Nothing new in that backup')};
-syncBar();setTool('select');updUR();route();if(!curId)renderHome();initCloud();
+syncBar();setTool('select');updUR();route();if(!curId)renderHome();initCloud();if(!window.claude)initSupa();
 if(window.claude&&claude.use)claude.use('desktop').then(async d=>{if(!d)return;
   if(d.app&&d.app.dock){d.app.dock.setIcon(drawIcon(512)).catch(()=>{});return}
   const st=await d.install?.state().catch(()=>null);if(st!=='available'&&st!=='installed')return;

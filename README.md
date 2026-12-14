@@ -25,11 +25,14 @@ The same page runs in two places:
 
 ## Turn on Claude chat (optional)
 
+Note: Netlify's **AI Gateway** can add an `ANTHROPIC_API_KEY` to your functions automatically and bill the usage to your Netlify credits. That is why chat stays off until you also set `CLAUDE_CHAT=on`.
+
 1. Get an API key at <https://console.anthropic.com> (**API keys**). It is billed separately from a claude.ai subscription.
 2. In Netlify: **Site configuration → Environment variables**, add:
 
    | Variable | Required | Meaning |
    |---|---|---|
+   | `CLAUDE_CHAT` | yes | Set to `on`. Chat stays off without it, even if a key exists. |
    | `ANTHROPIC_API_KEY` | yes | Your key. Every chat message on the site is billed to it. |
    | `CHAT_ACCESS_CODE` | strongly recommended | A code people must type before chatting. Without it, **anyone with the link can spend your key.** |
    | `CLAUDE_MODEL` | no | Default `claude-opus-5-5`. |

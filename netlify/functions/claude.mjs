@@ -3,7 +3,10 @@
 // directly and never calls this function.
 //
 // Environment variables (Netlify: Site configuration -> Environment variables):
-//   ANTHROPIC_API_KEY  required to turn chat on. Every message is billed to it.
+//   CLAUDE_CHAT        must be "on" to turn chat on. Netlify's AI Gateway can
+//                      inject ANTHROPIC_API_KEY by itself (billed to your Netlify
+//                      credits), so a key alone never turns chat on.
+//   ANTHROPIC_API_KEY  your Anthropic key (or the one Netlify AI Gateway injects).
 //   CHAT_ACCESS_CODE   optional. If set, people must type this code before they
 //                      can chat, so strangers with the link can't spend your key.
 //   CLAUDE_MODEL       optional, default claude-opus-5-5.
@@ -22,7 +25,8 @@ const json = (body, status = 200) =>
   });
 
 export default async (req) => {
-  const key = Netlify.env.get("ANTHROPIC_API_KEY");
+  const on = (Netlify.env.get("CLAUDE_CHAT") || "").toLowerCase() === "on";
+  const key = on ? Netlify.env.get("ANTHROPIC_API_KEY") : "";
   const code = Netlify.env.get("CHAT_ACCESS_CODE");
 
   // The page asks this on load to decide whether to show the chat.

@@ -1,4 +1,5 @@
--- EconGraph: run once in Supabase -> SQL Editor -> New query -> Run.
+-- EconGraph: run in Supabase -> SQL Editor -> New query -> Run.
+-- Safe to run more than once.
 -- One row per graph (plus one 'meta' row for projects), private to its owner.
 
 create table if not exists public.graphs (
@@ -11,6 +12,9 @@ create table if not exists public.graphs (
 
 alter table public.graphs enable row level security;
 
+-- Let signed-in users reach the table through the API (row access is still limited by the policy below).
+grant select, insert, update, delete on public.graphs to authenticated;
+
 drop policy if exists "Users manage their own graphs" on public.graphs;
 create policy "Users manage their own graphs" on public.graphs
   for all to authenticated
@@ -18,4 +22,7 @@ create policy "Users manage their own graphs" on public.graphs
   with check ((select auth.uid()) = user_id);
 
 -- Live sync between a person's open devices.
-alter publication supabase_realtime add table public.graphs;
+do $$ begin
+  alter publication supabase_realtime add table public.graphs;
+exception when duplicate_object then null;
+end $$;

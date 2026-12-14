@@ -901,7 +901,7 @@ async function initCloud(){
    Row Level Security in the database keeps each person's graphs private. */
 const SUPA_URL='https://ctmvcluymzsdqfealkuu.supabase.co';
 const SUPA_KEY='sb_publishable_VdewIlU55mUokhPW8HXyZQ_J-VaUH0u';
-let supa=null,acct=null,supaCh=null;
+let supa=null,acct=null,supaCh=null,acctErr='';
 function supaDb(){
   const T=()=>supa.from('graphs');
   const fail=e=>{const x=new Error(e.message||'db');x.code=e.code||'db_error';throw x};
@@ -921,7 +921,7 @@ function supaDb(){
 function syncAcctBtn(){const b=$('hacct');if(!b)return;b.hidden=!supa;b.textContent=acct?acct.email:'Sign in';b.title=acct?'Account':'Sign in to save your graphs to your account'}
 async function startAcct(user){
   if(acct&&acct.id===user.id)return;acct={id:user.id,email:user.email||'your account'};uidv=user.id;dbRef=supaDb();cloud='loading';syncAcctBtn();renderHome();setStatus();
-  let first=true;col().onSnapshot(snap=>{if(first){first=false;reconcile(snap)}else applySnap(snap)},()=>{dbRef=null;cloud='off';renderHome();setStatus()})}
+  acctErr='';let first=true;col().onSnapshot(snap=>{if(first){first=false;reconcile(snap)}else applySnap(snap)},e=>{console.error('Supabase:',e);acctErr=[e&&e.code,e&&e.message].filter(Boolean).join(': ')||'unknown error';dbRef=null;cloud='off';renderHome();setStatus()})}
 async function initSupa(){
   if(!SUPA_URL||!SUPA_KEY)return;
   try{await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';sc.onload=res;sc.onerror=rej;document.head.append(sc)})}
@@ -978,7 +978,7 @@ function renderHome(){
   $('cards').innerHTML=`<button class="gc nc" id="cnew"><i>+</i>New graph</button>`+list.map(({id,g})=>`<div class="gc" role="button" tabindex="0" data-open="${esc(id)}"><div class="th">${thumb(g)}</div><div class="gi"><div><b>${esc(g.title||'Untitled graph')}</b><small>${esc(ago(g.updated))}${curProj==='_all'&&pname(g.project)?' · '+esc(pname(g.project)):''}</small></div><span class="more" role="button" tabindex="0" aria-label="Graph options" data-gmenu="${esc(id)}">⋯</span></div></div>`).join('')+
     (!list.length&&q?`<p class="empty">No graphs match “${esc(hq)}”.</p>`:'');
   $('hsub').textContent=acct&&cloud==='ok'?'Saved to your account ('+acct.email+'). Sign in on any device to open them.':acct&&cloud==='loading'?'Loading your saved graphs…':acct&&cloud==='off'?'Your account can’t be reached right now; graphs are kept in this browser.':!window.claude?(SUPA_KEY?'Saved in this browser only. Sign in to keep them in your account and open them on any device.':'Saved in this browser on this device. Use Back up and Restore to move graphs to another device.'):cloud==='ro'?'Graphs are kept only while this window is open.':cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
-  const w=$('hwarn'),wt=cloud==='ro'?'You have view-only access to this app, so your graphs can’t be saved to your Claude account and will disappear when you close it. Ask the person who shared it to give you edit access (“Can interact” or higher). Until then, click Back up before you leave, and Restore to load that file next time.':
+  const w=$('hwarn'),wt=acct&&cloud==='off'?'You’re signed in, but your account’s graphs couldn’t be loaded, so for now graphs are kept in this browser only. Error: '+acctErr:cloud==='ro'?'You have view-only access to this app, so your graphs can’t be saved to your Claude account and will disappear when you close it. Ask the person who shared it to give you edit access (“Can interact” or higher). Until then, click Back up before you leave, and Restore to load that file next time.':
     cloud==='off'||(cloud==='local'&&window.claude)?'Your account storage isn’t reachable here, so graphs are only kept in this browser and may be lost. Click Back up to keep a copy of your graphs.':'';
   w.hidden=!wt;w.textContent=wt;
   $('vgrid').classList.toggle('on',vmode==='grid');$('vlist').classList.toggle('on',vmode==='list');

@@ -1,0 +1,9 @@
+{
+  "name": "econgraph",
+  "private": true,
+  "type": "module",
+  "description": "EconGraph: economics diagram editor with optional Claude chat",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

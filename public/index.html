@@ -796,25 +796,28 @@ Rules:
 - Colours: #111111 black (demand, default), #ef4444 red, #22c55e green, #3b82f6 blue, #f59e0b amber, #8b5cf6 purple, #06b6d4 cyan (areas). Equilibrium points: #2563eb with guides true and axis labels.
 - Follow IB conventions: Price/Quantity axes for micro, Average price level / Real GDP for macro; label every curve.
 - If the person only asks a question, answer in "reply" and set "diagram" to null.`;
-let sample=null,busy=null,msgs=[];
+let sample=null,busy=null,msgs=[],chatNote='';
 function loadChat(){msgs=[];try{const m=JSON.parse(localStorage.getItem(CKEY+'-'+curId)||'[]');if(Array.isArray(m))msgs=m.filter(x=>x&&(x.role==='user'||x.role==='assistant')&&typeof x.text==='string').slice(-40)}catch(e){}}
 const SUG=['Draw supply and demand with equilibrium P_e and Q_e','Shift demand right to D_2, mark the new equilibrium and add an arrow','Add a per-unit indirect tax; shade tax revenue and welfare loss','Turn this into a negative consumption externality (MPB > MSB)','Draw a monopoly: AR = D, MR, MC, AC, with abnormal profit shaded','Draw AD/AS showing an inflationary gap'];
 function saveChat(){if(!curId)return;try{localStorage.setItem(CKEY+'-'+curId,JSON.stringify(msgs.slice(-40)))}catch(e){}}
 function renderChat(){const box=$('msgs');box.textContent='';
-  if(!msgs.length){const d=document.createElement('div');d.className='intro';d.innerHTML='<b>Tell me what to draw or change.</b><br>I can see the whole graph on the left, including what you have selected. My changes go straight onto the canvas, and Ctrl+Z undoes them.';box.append(d)}
+  if(!msgs.length&&chatNote){const d=document.createElement('div');d.className='intro';d.innerHTML=chatNote;box.append(d)}
+  else if(!msgs.length){const d=document.createElement('div');d.className='intro';d.innerHTML='<b>Tell me what to draw or change.</b><br>I can see the whole graph on the left, including what you have selected. My changes go straight onto the canvas, and Ctrl+Z undoes them.';box.append(d)}
   for(const m of msgs){const d=document.createElement('div');d.className='m '+m.role+(m.pending?' pending':'')+(m.err?' err':'');d.textContent=m.text;
     if(m.prev&&!m.pending){const b=document.createElement('button');b.className='rv';b.textContent='Undo this change';b.onclick=()=>{cancelPlacing();act(()=>{const o=JSON.parse(m.prev);S.title=o.title;S.caption=o.caption;S.els=o.els;sel.clear()});syncCard();toast('Restored to before this change')};d.append(b)}
     box.append(d)}
   box.scrollTop=box.scrollHeight;
-  $('sugg').innerHTML=msgs.length?'':SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
+  $('sugg').innerHTML=msgs.length||$('cin').disabled?'':SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
 }
 $('sugg').onclick=e=>{const b=e.target.closest('button');if(b){$('cin').value=b.textContent;send()}};
-const ERR={not_granted:'This page has not been allowed to use Claude.',sampling_disabled:'Claude is not available for this account.',not_declared:'Claude is not turned on for this page.',capability_disabled:'Claude is not available in this view.',capability_removed:'Claude is not available in this view.',rate_limited:'Too many requests or usage limit reached. Try again later.',session_expired:'Your session expired. Sign in to Claude again.',refused:'Claude did not handle this request. Try wording it differently.',invalid_json:'Claude replied in the wrong format. Send it again.',empty_completion:'Claude did not reply. Try wording it differently.',prompt_too_large:'The graph is too large. Delete some objects and try again.'};
-const FATAL=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
+const ERR={bad_code:'That access code is wrong. Send again to enter it.',network:'Could not reach the server. Check your connection and try again.',not_granted:'This page has not been allowed to use Claude.',sampling_disabled:'Claude is not available for this account.',not_declared:'Claude is not turned on for this page.',capability_disabled:'Claude is not available in this view.',capability_removed:'Claude is not available in this view.',rate_limited:'Too many requests or usage limit reached. Try again later.',session_expired:'Your session expired. Sign in to Claude again.',refused:'Claude did not handle this request. Try wording it differently.',invalid_json:'Claude replied in the wrong format. Send it again.',empty_completion:'Claude did not reply. Try wording it differently.',prompt_too_large:'The graph is too large. Delete some objects and try again.'};
+Object.assign(ERR,{bad_key:'The site’s Anthropic API key was rejected. The site owner needs to check it.',not_configured:'Claude chat isn’t connected on this site.',api_error:'Claude had a problem answering. Try again.',bad_request:'That request could not be sent. Try a shorter message.'});
+const FATAL=['bad_key','not_configured','not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
 function chatOff(msg){$('cdot').className='dot';$('cin').disabled=true;$('csend').disabled=true;$('cin').placeholder=msg}
 async function send(){
   const text=$('cin').value.trim();if(!text||busy)return;
   if(!sample){toast('Claude is not connected yet');return}
+  if(sample===webSample&&webCode&&!(await needCode()))return;
   cancelPlacing();end();const at=curId;
   const hist=msgs.filter(m=>!m.err&&!m.pending).slice(-10).map(m=>({role:m.role,content:m.text}));
   const state=JSON.stringify({title:S.title,caption:S.caption,els:S.els});
@@ -926,9 +929,9 @@ function renderHome(){
   $('cards').className='cards'+(vmode==='list'?' list':'');
   $('cards').innerHTML=`<button class="gc nc" id="cnew"><i>+</i>New graph</button>`+list.map(({id,g})=>`<div class="gc" role="button" tabindex="0" data-open="${esc(id)}"><div class="th">${thumb(g)}</div><div class="gi"><div><b>${esc(g.title||'Untitled graph')}</b><small>${esc(ago(g.updated))}${curProj==='_all'&&pname(g.project)?' · '+esc(pname(g.project)):''}</small></div><span class="more" role="button" tabindex="0" aria-label="Graph options" data-gmenu="${esc(id)}">⋯</span></div></div>`).join('')+
     (!list.length&&q?`<p class="empty">No graphs match “${esc(hq)}”.</p>`:'');
-  $('hsub').textContent=cloud==='ro'?'Graphs are kept only while this window is open.':cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
+  $('hsub').textContent=!window.claude?'Saved in this browser on this device. Use Back up and Restore to move graphs to another device.':cloud==='ro'?'Graphs are kept only while this window is open.':cloud==='ok'?'Saved to your Claude account, private to you. Open them from any device.':cloud==='loading'?'Loading your saved graphs…':cloud==='slow'?'Your saved graphs can’t be reached yet; showing this browser’s copy.':cloud==='off'?'Your account storage isn’t reachable; graphs are saved in this browser.':'Graphs are saved in this browser.';
   const w=$('hwarn'),wt=cloud==='ro'?'You have view-only access to this app, so your graphs can’t be saved to your Claude account and will disappear when you close it. Ask the person who shared it to give you edit access (“Can interact” or higher). Until then, click Back up before you leave, and Restore to load that file next time.':
-    cloud==='off'||cloud==='local'?'Your account storage isn’t reachable here, so graphs are only kept in this browser and may be lost. Click Back up to keep a copy of your graphs.':'';
+    cloud==='off'||(cloud==='local'&&window.claude)?'Your account storage isn’t reachable here, so graphs are only kept in this browser and may be lost. Click Back up to keep a copy of your graphs.':'';
   w.hidden=!wt;w.textContent=wt;
   $('vgrid').classList.toggle('on',vmode==='grid');$('vlist').classList.toggle('on',vmode==='list');
 }
@@ -1014,10 +1017,37 @@ if(window.claude&&claude.use)claude.use('desktop').then(async d=>{if(!d)return;
   const st=await d.install?.state().catch(()=>null);if(st!=='available'&&st!=='installed')return;
   const b=document.createElement('button');b.className='btn';b.textContent=st==='installed'&&d.install.open?'Open app':'Install as app';
   b.onclick=()=>(st==='installed'&&d.install.open?d.install.open():d.install.request()).catch(()=>{});$('hnew').before(b)},()=>{});
+/* Hosted version (e.g. Netlify): chat goes through /api/claude with the site's own API key. */
+const CODEKEY='econgraph-chat-code';let webCode=false;
+const webSample={async json(turns,{signal,onText}={}){
+  const h={'content-type':'application/json'};try{const c=localStorage.getItem(CODEKEY);if(c)h['x-access-code']=c}catch(e){}
+  let res;try{res=await fetch('/api/claude',{method:'POST',headers:h,body:JSON.stringify({messages:turns}),signal})}
+  catch(e){const x=new Error('net');x.code=e&&e.name==='AbortError'?'cancelled':'network';throw x}
+  if(!res.ok){let c='api_error';try{c=(await res.json()).error||c}catch(e){}
+    if(c==='bad_code'){try{localStorage.removeItem(CODEKEY)}catch(e){}}const x=new Error(c);x.code=c;throw x}
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='',done=false;
+  try{for(;;){const {value,done:d}=await rd.read();if(d)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line.trim())continue;const ev=JSON.parse(line);
+      if(ev.t==='d'){text+=ev.v;onText&&onText({text})}else if(ev.t==='err'){const x=new Error(ev.code);x.code=ev.code;throw x}else if(ev.t==='end')done=true}}}
+  catch(e){if(e&&e.code)throw e;const x=new Error('net');x.code=signal&&signal.aborted?'cancelled':'network';throw x}
+  if(!done){const x=new Error('net');x.code='network';throw x}
+  const t=text.replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');
+  try{return JSON.parse(t.slice(a,b+1))}catch(e){const x=new Error('invalid_json');x.code='invalid_json';throw x}}};
+async function initWebChat(){
+  let info=null;try{const r=await fetch('/api/claude',{cache:'no-store'});if(r.ok)info=await r.json()}catch(e){}
+  if(!info||!info.configured){
+    chatNote='<b>Claude chat isn’t connected on this site.</b><br>It needs an Anthropic API key, and none has been added. Everything else (drawing, saving, export) works normally.<br><br><small>Site owner: add <code>ANTHROPIC_API_KEY</code> in Netlify’s environment variables and redeploy. See the README.</small>';
+    chatOff('Claude chat isn’t connected on this site');renderChat();return}
+  webCode=!!info.needsCode;if(info.needsCode){let has=false;try{has=!!localStorage.getItem(CODEKEY)}catch(e){}
+    if(!has)chatNote='<b>Claude chat needs an access code on this site.</b><br>Ask the person who runs this site for it. You’ll be asked for it when you send your first message.'}
+  sample=webSample;$('cdot').className='dot ok';renderChat()}
+async function needCode(){let c=null;try{c=localStorage.getItem(CODEKEY)}catch(e){}if(c)return true;
+  const v=await ask({title:'Access code',input:'',ok:'Use code'});if(v==null||!v.trim())return false;
+  try{localStorage.setItem(CODEKEY,v.trim())}catch(e){}chatNote='';return true}
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(s)$('cdot').className='dot ok';else chatOff('Claude is not available in this view')},()=>chatOff('Claude is not available in this view'));
   claude.use('downloads').then(d=>{dl=d},()=>{});
-}else chatOff('Open this page in Claude to chat with Claude');
+}else initWebChat();
 }
 </script>
 </body>

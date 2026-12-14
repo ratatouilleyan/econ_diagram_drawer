@@ -48,7 +48,7 @@ Without this, the website saves graphs in each visitor's browser only.
 1. In Supabase, open **SQL Editor → New query**, paste `supabase/schema.sql`, and click **Run**.
 2. **Authentication → URL Configuration**: set **Site URL** to your Netlify address (e.g. `https://your-site.netlify.app`) and add the same address to **Redirect URLs**.
 3. **Authentication → Sign In / Providers**: make sure **Email** is enabled.
-4. **Project Settings → API Keys**: copy the **publishable** key (or the legacy **anon** key). Paste it into `SUPA_KEY` near the top of the login section in `public/index.html` (`SUPA_URL` is already set). This key is meant to be public; never put the `service_role` / secret key in the page.
+4. **Project Settings → API Keys**: copy the **publishable** key (or the legacy **anon** key). It goes in `SUPA_KEY` in the login section of `public/index.html` (already filled in for this project). This key is meant to be public; never put the `service_role` / secret key in the page.
 5. Deploy.
 
 People click **Sign in** on the home page, type their email, and open the link it sends **in the same browser**. Their graphs then sync to any device they sign in on. Graphs already in the browser are uploaded the first time they sign in.
